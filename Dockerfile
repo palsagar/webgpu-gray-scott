@@ -9,6 +9,10 @@ COPY server.py .
 COPY static/ static/
 
 ENV PORT=8002
+# Umami analytics is injected at request time by UmamiInjectionMiddleware,
+# driven by these runtime env vars — set them in Coolify. Empty default = inert.
+ENV UMAMI_DOMAIN="" \
+    UMAMI_ID=""
 EXPOSE 8002
 
 HEALTHCHECK --interval=10s --timeout=3s --start-period=5s \

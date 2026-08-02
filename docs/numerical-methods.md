@@ -55,7 +55,7 @@ workgroupsX = ceil(numX / 8)
 workgroupsY = ceil(numY / 8)
 ```
 
-Each thread computes one grid cell. Threads whose global invocation ID exceeds the grid dimensions early-return (boundary guard). Multiple substeps (default 16) are batched into a single command encoder and submitted in one `queue.submit()` call. A **ping-pong buffer pattern** alternates which buffer pair is read vs. written each substep, avoiding read/write hazards without any buffer copies.
+Each thread computes one grid cell. Threads whose global invocation ID exceeds the grid dimensions early-return (boundary guard). Multiple substeps per frame are batched into a single command encoder and submitted in one `queue.submit()` call. The Speed slider controls substeps from **1 to 64** (default **16**); a **ping-pong buffer pattern** alternates which buffer pair is read vs. written each substep, avoiding read/write hazards without any buffer copies.
 
 For full details on buffer layout and bind group strategy, see [System Architecture](architecture.md#4-gpu-pipeline).
 

@@ -3,6 +3,7 @@ import { Renderer } from './renderer.js';
 import { Interaction } from './interaction.js';
 import { UI } from './ui.js';
 import { loadPreset } from './presets.js';
+import { Tour, STEPS } from './tour.js';
 
 async function init() {
     if (!navigator.gpu) {
@@ -31,7 +32,14 @@ async function init() {
             overlay.style.display = 'none';
         }, { once: true });
     };
-    document.getElementById('start-sim-btn').addEventListener('click', dismissWelcome);
+    // First-visit CTA. The inline script hides the overlay before first paint
+    // when the flag is set, so both buttons exist for first-time visitors. Bind
+    // unconditionally: re-reading the flag here would race another tab writing
+    // it during async GPU setup, leaving a visible overlay with dead buttons.
+    document.getElementById('start-sim-btn').addEventListener('click', () => {
+        Tour.writeFlag('skipped');
+        dismissWelcome();
+    });
 
     device.lost.then((info) => {
         console.error('GPU device lost:', info.message);
@@ -51,9 +59,23 @@ async function init() {
 
     const ui = new UI(solver, renderer, interaction);
 
+    const tour = new Tour({ ui, interaction, solver, steps: STEPS });
+    ui.tour = tour;
+
+    // First visit: Take the Tour dismisses the welcome and starts the walkthrough.
+    // Bound unconditionally for the same cross-tab race reason as above.
+    document.getElementById('start-tour-btn').addEventListener('click', () => {
+        dismissWelcome();
+        tour.start();
+    });
+
+    // Test handle for browser-driven verification
+    window.__grayscott = { device, solver, renderer, interaction, ui, tour };
+
     // Welcome modal → Guide link
     document.getElementById('open-guide-from-welcome')?.addEventListener('click', (e) => {
         e.preventDefault();
+        Tour.writeFlag('skipped');
         dismissWelcome();
         setTimeout(() => ui.openGuide?.(), 350);
     });
@@ -86,4 +108,9 @@ async function init() {
     requestAnimationFrame(frame);
 }
 
-init();
+init().catch((err) => {
+    console.error('Initialization failed:', err);
+    // Keep the fatal banners reachable: the welcome overlay (z-index 200)
+    // sits above them, and on first visit nothing else dismisses it.
+    document.getElementById('welcome-overlay').style.display = 'none';
+});

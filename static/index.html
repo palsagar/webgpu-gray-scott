@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Gray-Scott</title>
   <link rel="stylesheet" href="css/style.css">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Ccircle cx='8' cy='8' r='7' fill='%23ff6b6b'/%3E%3C/svg%3E">
 </head>
 <body>
 
@@ -50,10 +51,23 @@
         </p>
       </div>
 
-      <button id="start-sim-btn">Start Simulation</button>
+      <div class="welcome-actions">
+        <button id="start-tour-btn" class="tour-btn tour-btn-primary welcome-cta">Take the Tour</button>
+        <button id="start-sim-btn" class="tour-btn tour-btn-secondary welcome-cta">Skip to Simulation</button>
+      </div>
       <p class="welcome-guide-link">New here? <a id="open-guide-from-welcome" href="#">Read the Guide</a></p>
     </div>
   </div>
+
+  <script>
+    // Returning visitor? Hide the welcome before first paint — main.js wires
+    // the buttons only when this flag is absent.
+    try {
+      if (localStorage.getItem('grayscott.tour.v1')) {
+        document.getElementById('welcome-overlay').style.display = 'none';
+      }
+    } catch (e) {}
+  </script>
 
   <!-- Guide modal overlay -->
   <div id="guide-overlay">
@@ -255,6 +269,10 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <div class="guide-footer">
+        <button id="btn-replay-tour" class="tour-btn tour-btn-secondary">Replay the Tour</button>
       </div>
 
     </div>
