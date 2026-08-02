@@ -1,4 +1,5 @@
 import { loadPreset, clearField, PRESETS } from './presets.js';
+import { trackEvent } from './analytics.js';
 
 export class UI {
     constructor(solver, renderer, interaction) {
@@ -33,10 +34,11 @@ export class UI {
 
     _bindPresetButtons() {
         document.querySelectorAll('[data-preset]').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', (e) => {
                 const presetKey = btn.dataset.preset;
                 if (!PRESETS[presetKey]) return;
                 this._loadAndApplyPreset(presetKey);
+                if (e.isTrusted) trackEvent('preset-changed', { preset: presetKey });
                 document.querySelectorAll('[data-preset]').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
             });
@@ -102,7 +104,7 @@ export class UI {
 
     _bindResolution() {
         document.querySelectorAll('[data-res]').forEach(btn => {
-            btn.addEventListener('click', () => {
+            btn.addEventListener('click', (e) => {
                 const numY = parseInt(btn.dataset.res);
                 const container = document.getElementById('canvas-container');
                 const aspectRatio = container.clientWidth / container.clientHeight;
@@ -110,6 +112,7 @@ export class UI {
                 this.solver.resize(numX, numY);
                 this.renderer.resize(numX, numY);
                 this.reapplyCurrentPreset();
+                if (e.isTrusted) trackEvent('resolution-changed', { res: numY });
                 document.querySelectorAll('[data-res]').forEach(b => b.classList.remove('active'));
                 btn.classList.add('active');
             });
@@ -131,6 +134,8 @@ export class UI {
     _bindKeyboard() {
         document.addEventListener('keydown', (e) => {
             if (e.target.tagName === 'INPUT') return;
+            if (document.getElementById('guide-overlay')?.classList.contains('guide-visible')) return;
+            if (this.tour?.active) return;
             switch (e.key) {
                 case 'p': this._togglePause?.(); break;
                 case 'm': this._stepOnce?.(); break;
@@ -155,6 +160,11 @@ export class UI {
         document.getElementById('guide-close')?.addEventListener('click', closeGuide);
         overlay.addEventListener('click', (e) => {
             if (e.target === overlay) closeGuide();
+        });
+
+        // Replay entry point — the guide is the help home, so re-entry lives here.
+        document.getElementById('btn-replay-tour')?.addEventListener('click', () => {
+            this.tour?.start();
         });
 
         // Accordion: single-open behavior

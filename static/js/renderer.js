@@ -10,6 +10,7 @@ export class Renderer {
         this.colormapData = null;
 
         this._canvas = document.createElement('canvas');
+        this._canvas.id = 'sim-canvas';
         this._canvas.width = this.numX;
         this._canvas.height = this.numY;
         this._canvas.style.width = '100%';

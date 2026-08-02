@@ -50,10 +50,23 @@
         </p>
       </div>
 
-      <button id="start-sim-btn">Start Simulation</button>
+      <div class="welcome-actions">
+        <button id="start-tour-btn" class="tour-btn tour-btn-primary welcome-cta">Take the Tour</button>
+        <button id="start-sim-btn" class="tour-btn tour-btn-secondary welcome-cta">Skip to Simulation</button>
+      </div>
       <p class="welcome-guide-link">New here? <a id="open-guide-from-welcome" href="#">Read the Guide</a></p>
     </div>
   </div>
+
+  <script>
+    // Returning visitor? Hide the welcome before first paint — main.js wires
+    // the buttons only when this flag is absent.
+    try {
+      if (localStorage.getItem('grayscott.tour.v1')) {
+        document.getElementById('welcome-overlay').style.display = 'none';
+      }
+    } catch (e) {}
+  </script>
 
   <!-- Guide modal overlay -->
   <div id="guide-overlay">
@@ -255,6 +268,10 @@
             </div>
           </div>
         </div>
+      </div>
+
+      <div class="guide-footer">
+        <button id="btn-replay-tour" class="tour-btn tour-btn-secondary">Replay the Tour</button>
       </div>
 
     </div>
