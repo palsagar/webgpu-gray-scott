@@ -9,3 +9,4 @@ scripts/
 # Node / Playwright
 node_modules/
 test-results/
+PR_DESCRIPTION.md
