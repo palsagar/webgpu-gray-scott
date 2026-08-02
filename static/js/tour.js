@@ -312,13 +312,17 @@ export class Tour {
      * leak its mess into the user's session). Only .click() on existing
      * controls — no solver internals. Resolution first: switching tier
      * re-applies the current preset, so the preset click must come after.
-     * .click() dispatches untrusted events, so these fire no analytics.
+     * The clicks are unconditional: the active class only tracks button chrome,
+     * not whether the field/parameters still match the preset — a user can
+     * paint on Default/512 and skip without the preset ever changing, so
+     * reapplying Default regardless guarantees a clean seed. .click()
+     * dispatches untrusted events, so these fire no analytics.
      */
     _resetToCleanState() {
         const resBtn = document.querySelector('[data-res="512"]');
-        if (resBtn && !resBtn.classList.contains('active')) resBtn.click();
+        if (resBtn) resBtn.click();
         const presetBtn = document.querySelector('[data-preset="default"]');
-        if (presetBtn && !presetBtn.classList.contains('active')) presetBtn.click();
+        if (presetBtn) presetBtn.click();
         if (this._ctx.solver.paused) document.getElementById('btn-play')?.click();
     }
 

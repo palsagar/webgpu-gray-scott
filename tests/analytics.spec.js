@@ -99,7 +99,21 @@ test('(h) tour reset clicks do not fire preset/resolution events', async ({ page
   await stubUmami(page);
   await page.goto('/');
   await page.waitForFunction(() => window.__grayscott?.tour, null, { timeout: 20_000 });
-  await page.locator('#start-tour-btn').click();
+  await dismissWelcome(page);
+  // Dirty the preset and resolution so the tour's _resetToCleanState actually
+  // performs its synthetic .click()s on exit — otherwise this test would pass
+  // even if the e.isTrusted guard were deleted.
+  await page.click('[data-preset="mazes"]');
+  await page.click('[data-res="256"]');
+  await expect.poll(() => page.evaluate(() => window.__umamiCalls))
+    .toContainEqual(['preset-changed', { preset: 'mazes' }]);
+  // Clear the recorded calls so only the tour reset's behavior is asserted.
+  await page.evaluate(() => { window.__umamiCalls = []; });
+
+  // Start via the tour handle (equivalent to the start-tour button, which the
+  // dismissed welcome would otherwise hide). start() resets to clean via
+  // synthetic .click()s that must not fire preset/resolution events.
+  await page.evaluate(() => window.__grayscott.tour.start());
   await expect.poll(() => eventNames(page)).toContain('tour-started');
   await page.keyboard.press('Escape');
   await expect.poll(() => eventNames(page)).toContain('tour-skipped');

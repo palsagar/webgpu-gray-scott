@@ -32,15 +32,14 @@ async function init() {
             overlay.style.display = 'none';
         }, { once: true });
     };
-    // First-visit CTA: returning visitors had the overlay hidden by the inline
-    // script before first paint, so the buttons only exist when the flag is
-    // absent. Skipping writes the flag so the welcome never reappears.
-    if (!Tour.readFlag()) {
-        document.getElementById('start-sim-btn').addEventListener('click', () => {
-            Tour.writeFlag('skipped');
-            dismissWelcome();
-        });
-    }
+    // First-visit CTA. The inline script hides the overlay before first paint
+    // when the flag is set, so both buttons exist for first-time visitors. Bind
+    // unconditionally: re-reading the flag here would race another tab writing
+    // it during async GPU setup, leaving a visible overlay with dead buttons.
+    document.getElementById('start-sim-btn').addEventListener('click', () => {
+        Tour.writeFlag('skipped');
+        dismissWelcome();
+    });
 
     device.lost.then((info) => {
         console.error('GPU device lost:', info.message);
@@ -64,12 +63,11 @@ async function init() {
     ui.tour = tour;
 
     // First visit: Take the Tour dismisses the welcome and starts the walkthrough.
-    if (!Tour.readFlag()) {
-        document.getElementById('start-tour-btn').addEventListener('click', () => {
-            dismissWelcome();
-            tour.start();
-        });
-    }
+    // Bound unconditionally for the same cross-tab race reason as above.
+    document.getElementById('start-tour-btn').addEventListener('click', () => {
+        dismissWelcome();
+        tour.start();
+    });
 
     // Test handle for browser-driven verification
     window.__grayscott = { device, solver, renderer, interaction, ui, tour };
