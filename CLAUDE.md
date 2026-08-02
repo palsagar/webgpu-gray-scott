@@ -24,9 +24,17 @@ main.js          → WebGPU init, RAF loop: solver.step() → renderer.draw()
 ├── solver.js    → 4 GPU buffers (u, v, uNew, vNew) + 1 uniform, explicit bind group layout, ping-pong dispatch
 ├── renderer.js  → async staging buffer readback of V field, 256×1 PNG colormap LUT, canvas putImageData
 ├── interaction.js → mouse brush painting (circular, writes u=0.5 v=0.5 to all 4 buffers)
-├── ui.js        → DOM bindings: presets, F/k sliders, playback, resolution, keyboard (P/M/R/C), guide modal
-└── presets.js   → 12 (F,k) presets + 3 seed pattern generators, loadPreset() and clearField()
+├── ui.js        → DOM bindings: presets, F/k/brush/speed sliders, playback, resolution, keyboard, guide modal, tour replay
+├── presets.js   → 12 (F,k) presets + 3 seed pattern generators, loadPreset() and clearField()
+├── tour.js      → 11-step welcome + spotlight tour, localStorage gating, do-it gestures
+└── analytics.js → trackEvent() wrapper around window.umami.track(); no-op if absent
 ```
+
+**Tests:** `npm test` runs 26 Playwright tests headed on port 8321 with `--enable-unsafe-webgpu`:
+- `tests/tour.spec.js` — 19 tests for the tour engine and STEPS script.
+- `tests/analytics.spec.js` — 7 tests for the inert-by-default analytics contract.
+
+**Server:** `server.py` adds `NoCacheMiddleware` and `UmamiInjectionMiddleware` to FastAPI. Umami is only injected when `UMAMI_DOMAIN` and `UMAMI_ID` pass validation; otherwise the tag is omitted and local dev/tests are never tracked.
 
 **Compute shader** (`static/shaders/gray-scott.wgsl`): single entry point, 8×8 workgroup, 5-point Laplacian with periodic wrapping via modular arithmetic, forward Euler update. ~45 lines.
 
@@ -61,10 +69,11 @@ Fixed values: Du=0.2097, Dv=0.105, dt=1.0. Stability constraint: dt ≤ 1/(4×Du
 
 ## Documentation
 
-`docs/README.md` is the hub linking to three technical docs:
+`docs/README.md` is the hub linking to the technical docs:
 - `docs/reaction-diffusion.md` — Gray-Scott equations, Turing instability, behavioral regimes
 - `docs/numerical-methods.md` — FTCS scheme, stability, alternative methods, assumptions
-- `docs/architecture.md` — Module graph, frame loop, GPU pipeline, rendering, interaction, presets, UI
+- `docs/architecture.md` — Module graph, frame loop, GPU pipeline, rendering, interaction, presets, UI, tour, analytics
+- `DEPLOYMENT.md` — Coolify/Docker deployment + Umami analytics wiring
 
 ## Template Project
 
