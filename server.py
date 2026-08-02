@@ -86,11 +86,13 @@ class UmamiInjectionMiddleware(BaseHTTPMiddleware):
 
 
 app = FastAPI()
-app.add_middleware(NoCacheMiddleware)
-app.add_middleware(UmamiInjectionMiddleware)
+app.add_middleware(NoCacheMiddleware)  # type: ignore[invalid-argument-type]
+app.add_middleware(UmamiInjectionMiddleware)  # type: ignore[invalid-argument-type]
+
 
 @app.get("/api/health")
 def health():
     return JSONResponse({"status": "ok"})
+
 
 app.mount("/", StaticFiles(directory="static", html=True), name="static")
