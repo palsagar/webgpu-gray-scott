@@ -130,3 +130,30 @@ test('resolution switch re-renders without GPU errors', async ({ page }) => {
     expect(pageErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);
 });
+
+test('canvas backing store is decoupled from grid resolution', async ({ page }) => {
+    await boot(page);
+    const before = await page.evaluate(() => ({
+        canvasW: window.__grayscott.renderer.canvas.width,
+        numX: window.__grayscott.solver.numX,
+        containerW: document.getElementById('canvas-container').clientWidth,
+    }));
+    expect(before.canvasW).not.toBe(before.numX);
+    expect(before.canvasW).toBeGreaterThanOrEqual(before.containerW);
+
+    // Switching grid resolution must not touch the canvas backing store
+    await page.click('[data-res="256"]');
+    await page.waitForFunction(() => window.__grayscott.solver.numY === 256);
+    expect(await page.evaluate(() => window.__grayscott.renderer.canvas.width)).toBe(before.canvasW);
+});
+
+test('canvas follows the container on window resize', async ({ page }) => {
+    await boot(page);
+    await clearAndPaint(page, 0.5, 0.5);
+    const w0 = await page.evaluate(() => window.__grayscott.renderer.canvas.width);
+    await page.setViewportSize({ width: 900, height: 650 });
+    // 150 ms debounce in main.js, so poll rather than assert immediately
+    await page.waitForFunction((w) => window.__grayscott.renderer.canvas.width !== w, w0, { timeout: 5_000 });
+    // Rendering still works at the new backing size (sim state is untouched)
+    expect(near(await sampleAt(page, 0.5, 0.5), LUT_MID)).toBe(true);
+});

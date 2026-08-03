@@ -53,6 +53,12 @@ async function init() {
 
     const solver = await Solver.create(device, numX, numY);
     const renderer = await Renderer.create(container, device, solver);
+    // Debounced: ResizeObserver fires continuously during a window drag
+    let resizeTimer;
+    new ResizeObserver(() => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => renderer.resizeCanvas(), 150);
+    }).observe(container);
     const interaction = new Interaction(renderer.canvas, solver);
 
     loadPreset('default', solver);

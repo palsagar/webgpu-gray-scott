@@ -16,6 +16,22 @@ const LUT_WIDTH = 256;
 const MIN_VAL = 0.0;
 const MAX_VAL = 1.0;
 
+/**
+ * Upper bound on either canvas dimension. The field pass shades one fragment
+ * per backing-store pixel, and that cost is independent of the grid size.
+ * Caps the worst case on very large or high-DPI displays; CSS upscales beyond.
+ */
+const MAX_BACKING_DIM = 3840;
+
+/** Backing-store size for a container, in device pixels, clamped. */
+function backingSize(container) {
+    const dpr = window.devicePixelRatio || 1;
+    const w = Math.max(1, Math.round(container.clientWidth * dpr));
+    const h = Math.max(1, Math.round(container.clientHeight * dpr));
+    const scale = Math.min(1, MAX_BACKING_DIM / Math.max(w, h));
+    return { w: Math.max(1, Math.round(w * scale)), h: Math.max(1, Math.round(h * scale)) };
+}
+
 export class Renderer {
     constructor(container, device, solver) {
         this.device = device;
@@ -24,12 +40,13 @@ export class Renderer {
 
         this._canvas = document.createElement('canvas');
         this._canvas.id = 'sim-canvas';
-        this._canvas.width = solver.numX;
-        this._canvas.height = solver.numY;
         this._canvas.style.width = '100%';
         this._canvas.style.height = '100%';
         this._canvas.style.display = 'block';
-        this._canvas.style.imageRendering = 'pixelated';
+        // Backing store sized to display pixels, not grid cells — grid
+        // resolution changes no longer touch the canvas. In-shader bilinear
+        // filtering replaces the old pixelated CSS upscaling.
+        this.resizeCanvas();
         container.appendChild(this._canvas);
 
         this.format = navigator.gpu.getPreferredCanvasFormat();
@@ -56,6 +73,20 @@ export class Renderer {
 
     get canvas() {
         return this._canvas;
+    }
+
+    /**
+     * Matches the canvas backing store to the container's display size.
+     * Called on construction and whenever the container resizes — without this
+     * the backing store keeps its launch-time size and the field is CSS-stretched.
+     * @returns {boolean} True if the dimensions actually changed.
+     */
+    resizeCanvas() {
+        const { w, h } = backingSize(this.container);
+        if (w === this._canvas.width && h === this._canvas.height) return false;
+        this._canvas.width = w;
+        this._canvas.height = h;
+        return true;
     }
 
     /**
@@ -235,12 +266,10 @@ export class Renderer {
 
     /**
      * Call after solver.resize(): the old field buffers were destroyed, so
-     * every cached bind group is stale. The canvas backing store still tracks
-     * the grid here — Task 2 decouples it.
+     * every cached bind group is stale. The canvas backing store tracks the
+     * display, not the grid, so it needs no update here.
      */
     resize() {
         this._fieldBindGroups.clear();
-        this._canvas.width = this.solver.numX;
-        this._canvas.height = this.solver.numY;
     }
 }
