@@ -58,7 +58,9 @@ async function init() {
     new ResizeObserver(() => {
         clearTimeout(resizeTimer);
         resizeTimer = setTimeout(() => renderer.resizeCanvas(), 150);
-    }).observe(container);
+    // device-pixel-content-box: also fires on DPR-only changes (e.g. moving
+    // the window across displays), where the CSS content box is unchanged
+    }).observe(container, { box: 'device-pixel-content-box' });
     const interaction = new Interaction(renderer.canvas, solver);
 
     loadPreset('default', solver);
