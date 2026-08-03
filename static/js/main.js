@@ -52,7 +52,7 @@ async function init() {
     const numX = Math.round(numY * aspectRatio / 8) * 8;
 
     const solver = await Solver.create(device, numX, numY);
-    const renderer = new Renderer(container, device, solver);
+    const renderer = await Renderer.create(container, device, solver);
     const interaction = new Interaction(renderer.canvas, solver);
 
     loadPreset('default', solver);

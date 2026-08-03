@@ -110,7 +110,7 @@ export class UI {
                 const aspectRatio = container.clientWidth / container.clientHeight;
                 const numX = Math.round(numY * aspectRatio / 8) * 8;
                 this.solver.resize(numX, numY);
-                this.renderer.resize(numX, numY);
+                this.renderer.resize();
                 this.reapplyCurrentPreset();
                 if (e.isTrusted) trackEvent('resolution-changed', { res: numY });
                 document.querySelectorAll('[data-res]').forEach(b => b.classList.remove('active'));
