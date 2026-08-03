@@ -157,3 +157,11 @@ test('canvas follows the container on window resize', async ({ page }) => {
     // Rendering still works at the new backing size (sim state is untouched)
     expect(near(await sampleAt(page, 0.5, 0.5), LUT_MID)).toBe(true);
 });
+
+test('captureNextFrame throws when a capture is already armed', async ({ page }) => {
+    await boot(page);
+    await expect(page.evaluate(() => {
+        window.__grayscott.renderer.captureNextFrame();
+        return window.__grayscott.renderer.captureNextFrame();
+    })).rejects.toThrow('already armed');
+});

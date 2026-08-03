@@ -207,8 +207,8 @@ Synthetic clicks used by the tour's `_resetToCleanState()` are not tracked becau
 
 ## 11. Tests
 
-`npm test` runs Playwright headed on port 8321 with `--enable-unsafe-webgpu`. The suite is 32/32:
+`npm test` runs Playwright headed on port 8321 with `--enable-unsafe-webgpu`. The suite is 33/33:
 
 - `tests/tour.spec.js` — 19 tests covering the 11-step `STEPS` script, do-it gestures, welcome gating, keyboard gating, reduced motion, and reset behavior.
 - `tests/analytics.spec.js` — 7 tests covering the inert-by-default contract and `trackEvent()` forwarding.
-- `tests/render.spec.js` — 6 tests covering LUT mapping, paint orientation, resolution switching, backing-store decoupling, and window resize, all sampling pixels via the `captureNextFrame()` seam.
+- `tests/render.spec.js` — 7 tests covering LUT mapping, paint orientation, resolution switching, backing-store decoupling, and window resize, all sampling pixels via the `captureNextFrame()` seam.

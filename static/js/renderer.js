@@ -1,7 +1,7 @@
 /**
  * GPU field renderer: draws the V field directly from the solver's storage
  * buffer via a WebGPU render pass — fullscreen triangle, in-shader bilinear
- * filtering, viridis LUT texture. Replaces the CPU readback + putImageData
+ * filtering, colormap LUT texture (the app's reference ramp, served as static/colormaps/viridis.png). Replaces the CPU readback + putImageData
  * path. Ported from FlowLab's field-renderer.js (ADR-0005), minus solid-cell
  * handling and multi-colormap support.
  */
@@ -138,7 +138,7 @@ export class Renderer {
         return renderer;
     }
 
-    /** Loads the 256x1 viridis PNG as a GPU texture and builds its bind group. */
+    /** Loads the 256x1 colormap PNG (viridis.png — the app's reference ramp, the filename is historical) as a GPU texture and builds its bind group. */
     async _loadLut() {
         const resp = await fetch('/colormaps/viridis.png');
         if (!resp.ok) throw new Error(`colormap viridis: HTTP ${resp.status}`);
@@ -222,6 +222,11 @@ export class Renderer {
      * @returns {Promise<{width: number, height: number, data: Uint8Array}>} RGBA8
      */
     captureNextFrame() {
+        // Re-arming would orphan the pending promise (it would never settle) —
+        // fail fast instead of hanging the awaiting test with no diagnosis.
+        if (this._pendingCapture) {
+            throw new Error('captureNextFrame: a capture is already armed');
+        }
         return new Promise((resolve) => { this._pendingCapture = resolve; });
     }
 

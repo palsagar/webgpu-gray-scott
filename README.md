@@ -59,6 +59,6 @@ Verified against code:
 
 ## Develop
 
-- `npm test` — 32/32 Playwright; headed, port 8321, `--enable-unsafe-webgpu`
+- `npm test` — 33/33 Playwright; headed, port 8321, `--enable-unsafe-webgpu`
 - No build step — vanilla ES modules
 - `Dockerfile` + [DEPLOYMENT.md](DEPLOYMENT.md) for shipping
