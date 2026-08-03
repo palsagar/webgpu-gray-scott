@@ -52,7 +52,15 @@ async function init() {
     const numX = Math.round(numY * aspectRatio / 8) * 8;
 
     const solver = await Solver.create(device, numX, numY);
-    const renderer = new Renderer(container, device, solver);
+    const renderer = await Renderer.create(container, device, solver);
+    // Debounced: ResizeObserver fires continuously during a window drag
+    let resizeTimer;
+    new ResizeObserver(() => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => renderer.resizeCanvas(), 150);
+    // device-pixel-content-box: also fires on DPR-only changes (e.g. moving
+    // the window across displays), where the CSS content box is unchanged
+    }).observe(container, { box: 'device-pixel-content-box' });
     const interaction = new Interaction(renderer.canvas, solver);
 
     loadPreset('default', solver);

@@ -1,6 +1,6 @@
 # Gray-Scott — Documentation Index
 
-Real-time Gray-Scott reaction-diffusion simulation running entirely on the GPU via a single WebGPU compute shader. The solver uses an explicit FTCS (Forward-Time Centered-Space) scheme with a 5-point Laplacian and periodic boundary conditions. A 2D canvas renders the activator V field through a colormap LUT, with async GPU→CPU staging buffer readback.
+Real-time Gray-Scott reaction-diffusion simulation running entirely on the GPU via a single WebGPU compute shader. The solver uses an explicit FTCS (Forward-Time Centered-Space) scheme with a 5-point Laplacian and periodic boundary conditions. A WebGPU render pass maps the activator V field through a viridis LUT texture directly from GPU storage — no CPU readback.
 
 Requires Chrome 113+ with WebGPU.
 
@@ -17,4 +17,4 @@ Hub: [../README.md](../README.md)
 
 ## Tour & Tests
 
-The onboarding tour (`static/js/tour.js`) is an 11-step spotlight walkthrough. It is covered by `tests/tour.spec.js` (19 tests). Analytics wiring is covered by `tests/analytics.spec.js` (7 tests). The full Playwright suite is 26/26: headed, port 8321, `--enable-unsafe-webgpu`.
+The onboarding tour (`static/js/tour.js`) is an 11-step spotlight walkthrough. It is covered by `tests/tour.spec.js` (19 tests). Analytics wiring is covered by `tests/analytics.spec.js` (7 tests). The GPU field renderer is covered by `tests/render.spec.js` (7 tests). The full Playwright suite is 33/33: headed, port 8321, `--enable-unsafe-webgpu`.
