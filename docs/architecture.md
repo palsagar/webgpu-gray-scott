@@ -11,7 +11,7 @@ Hub: [../README.md](../README.md) · Index: [README.md](README.md) · Related: [
 | **Backend** | FastAPI + Uvicorn | ~50 lines; static files + `/api/health`; `NoCacheMiddleware` + `UmamiInjectionMiddleware` |
 | **Frontend** | Vanilla ES modules | No build step |
 | **Compute** | Single WGSL compute shader | `static/shaders/gray-scott.wgsl`, 8×8 workgroups |
-| **Rendering** | 2D canvas + `putImageData` | 256×1 PNG colormap LUT (`static/colormaps/viridis.png`) |
+| **Rendering** | WebGPU render pass | Fullscreen triangle + bilinear + LUT texture (`static/shaders/render_field.wgsl`) |
 | **Analytics** | Umami (opt-in, server-injected) | Inert unless `UMAMI_DOMAIN` + `UMAMI_ID` are set |
 
 ## 2. Module Dependency Graph
@@ -32,7 +32,7 @@ graph TD
 
 **`solver.js`** — owns GPU compute state: four storage buffers (u, v, uNew, vNew), one 32-byte uniform buffer, one compute pipeline, two ping-pong bind groups.
 
-**`renderer.js`** — async GPU→CPU readback of V, colormap lookup, canvas `putImageData`. One-frame readback latency via `readbackPending`.
+**`renderer.js`** — GPU field render pass: samples the V storage buffer in a fragment shader (manual bilinear), viridis LUT texture, DPR-aware canvas backing (`resizeCanvas()`), `captureNextFrame()` test seam.
 
 **`interaction.js`** — mouse brush painting. Converts screen coords to grid coords and writes `u = 0.5, v = 0.5` to all four buffers.
 
@@ -49,7 +49,7 @@ graph TD
 One `requestAnimationFrame(frame)` iteration in `main.js`:
 
 1. If not paused: `solver.step(ui.substepsPerFrame)` — one command encoder, N compute passes.
-2. `renderer.draw()` — stage V-buffer readback if none pending, render last frame's data.
+2. `renderer.draw()` — one render pass drawing the current V buffer through the LUT; same-frame display (no readback latency).
 3. Every 10 frames: update the perf HUD with ms/frame, fps, grid size, and substeps.
 
 `substepsPerFrame` is user-controlled **1–64** (default **16**).
@@ -100,12 +100,17 @@ Group A reads (u, v) and writes (uNew, vNew); Group B reads (uNew, vNew) and wri
 
 ## 5. Rendering Pipeline
 
-1. Copy current V buffer to a `MAP_READ | COPY_DST` staging buffer (if none pending).
-2. Map async; on arrival, build `ImageData` by colormap lookup.
-3. `pixelIdx = ((numY - 1 - j) * numX + i) * 4` flips Y so GPU bottom (j=0) maps to canvas bottom.
-4. `ctx.putImageData(...)` each frame.
+`static/shaders/render_field.wgsl`, one render pass per frame:
 
-The 256×1 PNG colormap is `static/colormaps/viridis.png`.
+1. Fullscreen triangle vertex shader (3 vertices from `vertex_index`, no vertex buffer). NDC y-up matches sim j-up — no Y-flip.
+2. Fragment shader samples the current V storage buffer with manual bilinear filtering (cell-center space), normalizes by the fixed [0, 1] display range, and maps through the viridis LUT texture (`textureSampleLevel`).
+3. Presents to the WebGPU canvas context (`alphaMode: 'opaque'`, preferred canvas format).
+
+The canvas backing store tracks the container's display size (DPR-aware, capped at 3840 px via `resizeCanvas()` plus a debounced `ResizeObserver` in `main.js`), decoupled from grid resolution. `renderer.resize()` only clears the bind-group cache, since `solver.resize()` recreates the field buffers.
+
+The 256×1 PNG colormap is `static/colormaps/viridis.png`, uploaded as `rgba8unorm` (the `RENDER_ATTACHMENT` usage flag is required — `copyExternalImageToTexture` is implemented as a render pass).
+
+Test seam: `captureNextFrame()` arms a one-shot `copyTextureToBuffer` readback of the presented frame (hence `COPY_SRC` in the canvas configuration), normalizing BGRA→RGBA. A presented WebGPU canvas cannot be read back via `drawImage` or page screenshots.
 
 ## 6. Preset System
 
@@ -202,7 +207,8 @@ Synthetic clicks used by the tour's `_resetToCleanState()` are not tracked becau
 
 ## 11. Tests
 
-`npm test` runs Playwright headed on port 8321 with `--enable-unsafe-webgpu`. The suite is 26/26:
+`npm test` runs Playwright headed on port 8321 with `--enable-unsafe-webgpu`. The suite is 32/32:
 
 - `tests/tour.spec.js` — 19 tests covering the 11-step `STEPS` script, do-it gestures, welcome gating, keyboard gating, reduced motion, and reset behavior.
 - `tests/analytics.spec.js` — 7 tests covering the inert-by-default contract and `trackEvent()` forwarding.
+- `tests/render.spec.js` — 6 tests covering LUT mapping, paint orientation, resolution switching, backing-store decoupling, and window resize, all sampling pixels via the `captureNextFrame()` seam.

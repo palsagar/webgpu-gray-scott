@@ -22,7 +22,7 @@ Real-time Gray-Scott reaction-diffusion solver running on the client GPU via a s
 ```
 main.js          → WebGPU init, RAF loop: solver.step() → renderer.draw()
 ├── solver.js    → 4 GPU buffers (u, v, uNew, vNew) + 1 uniform, explicit bind group layout, ping-pong dispatch
-├── renderer.js  → async staging buffer readback of V field, 256×1 PNG colormap LUT, canvas putImageData
+├── renderer.js  → GPU field render pass (fullscreen triangle, bilinear, viridis LUT texture), DPR-aware canvas backing, captureNextFrame() test seam
 ├── interaction.js → mouse brush painting (circular, writes u=0.5 v=0.5 to all 4 buffers)
 ├── ui.js        → DOM bindings: presets, F/k/brush/speed sliders, playback, resolution, keyboard, guide modal, tour replay
 ├── presets.js   → 12 (F,k) presets + 3 seed pattern generators, loadPreset() and clearField()
@@ -30,9 +30,10 @@ main.js          → WebGPU init, RAF loop: solver.step() → renderer.draw()
 └── analytics.js → trackEvent() wrapper around window.umami.track(); no-op if absent
 ```
 
-**Tests:** `npm test` runs 26 Playwright tests headed on port 8321 with `--enable-unsafe-webgpu`:
+**Tests:** `npm test` runs 32 Playwright tests headed on port 8321 with `--enable-unsafe-webgpu`:
 - `tests/tour.spec.js` — 19 tests for the tour engine and STEPS script.
 - `tests/analytics.spec.js` — 7 tests for the inert-by-default analytics contract.
+- `tests/render.spec.js` — 6 tests for the GPU field renderer, sampling pixels via the `captureNextFrame()` seam.
 
 **Server:** `server.py` adds `NoCacheMiddleware` and `UmamiInjectionMiddleware` to FastAPI. Umami is only injected when `UMAMI_DOMAIN` and `UMAMI_ID` pass validation; otherwise the tag is omitted and local dev/tests are never tracked.
 
@@ -48,9 +49,9 @@ main.js          → WebGPU init, RAF loop: solver.step() → renderer.draw()
 
 **Write to BOTH buffer pairs from CPU:** When seeding from JavaScript (brush painting, preset load, clear), always write to u, v, uNew, AND vNew via `device.queue.writeBuffer()`. The solver may read from either pair depending on flip state.
 
-**Async readback with pending flag:** `renderer.readbackPending` prevents stacking GPU→CPU readback requests. One-frame latency is expected.
+**GPU field rendering:** `renderer.js` samples the V storage buffer in a fragment shader (fullscreen triangle, manual bilinear, viridis LUT texture) — no per-frame CPU readback. The canvas backing store tracks display pixels (DPR-aware, capped at 3840), not grid cells; grid resolution changes only clear the renderer's bind-group cache.
 
-**Canvas Y-flip:** Renderer maps GPU grid (j=0 at bottom) to canvas (y=0 at top): `pixelIdx = ((numY - 1 - j) * numX + i) * 4`.
+**No canvas Y-flip:** NDC y-up matches sim j-up, so the fullscreen triangle's uv needs no inversion (the old CPU path flipped manually).
 
 ## Uniform Buffer Layout (32 bytes, std140)
 
