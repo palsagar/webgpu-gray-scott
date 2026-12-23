@@ -19,4 +19,4 @@ Hub: [../README.md](../README.md)
 
 ## Tour & Tests
 
-The onboarding tour (`static/js/tour.js`) is an 11-step spotlight walkthrough. It is covered by `tests/tour.spec.js` (19 tests). Analytics wiring is covered by `tests/analytics.spec.js` (7 tests). The GPU field renderer is covered by `tests/render.spec.js` (7 tests). The parameter map is covered by `tests/map.spec.js` (21 tests). The full Playwright suite is 54/54: headed, port 8321, `--enable-unsafe-webgpu`.
+The onboarding tour (`static/js/tour.js`) is an 11-step spotlight walkthrough. It is covered by `tests/tour.spec.js` (19 tests). Analytics wiring is covered by `tests/analytics.spec.js` (7 tests). The GPU field renderer is covered by `tests/render.spec.js` (7 tests). The parameter map is covered by `tests/map.spec.js` (22 tests). The full Playwright suite is 55/55: headed, port 8321, `--enable-unsafe-webgpu`.
