@@ -408,6 +408,17 @@ input[type="range"]::-moz-range-thumb {
   color: white;
 }
 
+/* Parameter map mode disables the F and k sliders and the grid buttons */
+.res-btn:disabled,
+#slider-f:disabled,
+#slider-k:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+/* The thumbs set their own cursor; the two vendor selectors cannot share a rule */
+input[type="range"]:disabled::-webkit-slider-thumb { cursor: default; }
+input[type="range"]:disabled::-moz-range-thumb { cursor: default; }
+
 /* Close button (shared by welcome & guide modals) */
 .welcome-close {
   position: absolute;

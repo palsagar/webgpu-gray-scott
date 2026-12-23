@@ -247,7 +247,7 @@
             <div class="guide-learn-more">
               <div class="guide-learn-more-toggle">&#9656; Learn more about the numerical scheme</div>
               <div class="guide-learn-more-body">
-                <p>The simulation uses Forward-Time Centered-Space (FTCS) with a 5-point Laplacian, dt=1.0, dx=1.0, D<sub>u</sub>=0.2097, D<sub>v</sub>=0.105. Periodic boundary conditions wrap the grid like a torus. The stability constraint dt &le; dx&sup2;/(4D<sub>u</sub>) &asymp; 1.19 is satisfied, so dt=1.0 is marginally stable. The scheme is O(dt, dx&sup2;) and trivially parallelizable on the GPU.</p>
+                <p>The simulation uses Forward-Time Centered-Space (FTCS) with a 5-point Laplacian, dt=1.0, dx=1.0, D<sub>u</sub>=0.2097, D<sub>v</sub>=0.105. Periodic boundary conditions wrap the grid like a torus (map mode clamps at the edges instead). The stability constraint dt &le; dx&sup2;/(4D<sub>u</sub>) &asymp; 1.19 is satisfied, so dt=1.0 is marginally stable. The scheme is O(dt, dx&sup2;) and trivially parallelizable on the GPU.</p>
               </div>
             </div>
           </div>

@@ -81,4 +81,3 @@ F = (√k − 2k − √(k(1 − 4√k))) / 2
 This curve also ends at k = F = 1/16, where it meets the saddle-node curve.
 
 **What the curves do not tell.** Both curves describe uniform states only. Patterns are not confined to the region inside the saddle-node curve. Localized spots live outside it, for example in the Solitons preset (F = 0.030, k = 0.062), where u = 1, v = 0 is the only uniform steady state. Neither curve marks the boundary between stripes and spots. The Hopf curve runs along the lower edge of the uniform V-rich region, and the saddle-node curve runs through the patterned band.
-

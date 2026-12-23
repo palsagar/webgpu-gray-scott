@@ -149,6 +149,7 @@ export class ParamMap {
         const { solver, renderer } = this;
         clearTimeout(this._reseedTimer); // a late reseed would overwrite the normal view
         this._setActive(false);
+        this._hover = null;
         solver.setParams({ mode: 0 });
         solver.resize(this._prevGrid.numX, this._prevGrid.numY);
         renderer.resize();
@@ -256,9 +257,16 @@ export class ParamMap {
 
         const canvas = this._overlay;
         const dpr = window.devicePixelRatio || 1;
-        canvas.width = Math.round(w * dpr); // also clears the canvas
-        canvas.height = Math.round(h * dpr);
+        const width = Math.round(w * dpr);
+        const height = Math.round(h * dpr);
         const ctx = canvas.getContext('2d');
+        if (canvas.width !== width || canvas.height !== height) {
+            canvas.width = width; // also clears the canvas and resets the transform
+            canvas.height = height;
+        } else {
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, width, height);
+        }
         ctx.scale(canvas.width / w, canvas.height / h);
         ctx.font = '11px "SF Mono", "Cascadia Code", monospace';
         ctx.textBaseline = 'middle';
@@ -337,8 +345,9 @@ export class ParamMap {
         const labelCurve = (text, points, color, preferred, boxAt) => {
             const visible = points.filter(({ x, y }) => x >= 0 && x <= w && y >= 0 && y <= h);
             const target = preferred * visible.length;
+            const bw = labelWidth(text);
             const box = visible
-                .map((p, n) => ({ distance: Math.abs(n - target), box: boxAt(p, labelWidth(text)) }))
+                .map((p, n) => ({ distance: Math.abs(n - target), box: boxAt(p, bw) }))
                 .sort((a, b) => a.distance - b.distance)
                 .find(c => isFree(c.box))?.box;
             if (box) drawLabel(text, box, color);
@@ -358,7 +367,7 @@ export class ParamMap {
             const y = (1 - at.ty) * h;
             const colorbarLeft = taken[1].x;
             drawLabel(text, {
-                x: x + 14 + bw <= colorbarLeft ? x + 14 : x - 14 - bw,
+                x: x + 14 + bw <= colorbarLeft ? x + 14 : Math.max(0, x - 14 - bw),
                 y: y + 14 + LABEL_HEIGHT <= h ? y + 14 : y - 14 - LABEL_HEIGHT,
                 w: bw,
                 h: LABEL_HEIGHT,
