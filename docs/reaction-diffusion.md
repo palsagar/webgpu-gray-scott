@@ -46,3 +46,38 @@ The phenomenology is organized by position in the (F, k) plane, with Du/Dv = 2 f
 **U-Skate World** (F = 0.062, k = 0.06093): A special parameter set producing glider-like structures that move, interact, and persist. Named after a well-known parameter point in the Gray-Scott community that exhibits particularly rich dynamics with emergent "organisms."
 
 The rich phase diagram arises because the (F, k) parameter plane is crossed by several codimension-1 bifurcation curves (saddle-node, Turing, Hopf), whose intersections create codimension-2 organizing centers that control nearby behavior. Brush-painting seeds onto a cleared field is an effective way to explore how initial conditions interact with these bifurcation structures — the same (F, k) values can produce different attractors depending on the seed geometry.
+
+## 4. Bifurcation Curves of the Uniform States
+
+A uniform state has the same u and v everywhere. Diffusion then does nothing, and the equations reduce to the well-mixed system
+
+```
+du/dt = −uv² + F(1 − u)
+dv/dt = uv² − (F + k)v
+```
+
+A bifurcation curve is a line in the (F, k) plane on which the number or the stability of the steady states changes. The parameter map draws two of them.
+
+**Saddle-node curve.** The state u = 1, v = 0 is steady for every F and k. A nontrivial steady state has v > 0, so the second equation gives uv = F + k. Putting this into the first equation gives a quadratic equation for v:
+
+```
+(F + k)v² − Fv + F(F + k) = 0
+```
+
+It has real solutions only if F ≥ 4(F + k)². The boundary F = 4(F + k)² is the saddle-node curve. Solved for F it reads
+
+```
+F = (1 − 8k ± √(1 − 16k)) / 8
+```
+
+and it exists for k ≤ 1/16. Between its two branches there are two nontrivial uniform states, one of them rich in V. The two states merge and disappear on the curve.
+
+**Hopf curve.** The stability of a steady state follows from the Jacobian matrix of the well-mixed system. At a nontrivial state its trace is k − v² and its determinant is (F + k)(v² − F). A Hopf bifurcation, where a steady state starts to oscillate, needs a trace of zero and a positive determinant. That means v² = k and F < k. Putting v = √k into the quadratic equation and taking the solution with F < k gives
+
+```
+F = (√k − 2k − √(k(1 − 4√k))) / 2
+```
+
+This curve also ends at k = F = 1/16, where it meets the saddle-node curve.
+
+**What the curves do not tell.** Both curves describe uniform states only. Patterns are not confined to the region inside the saddle-node curve. Localized spots live outside it, for example in the Solitons preset (F = 0.030, k = 0.062), where u = 1, v = 0 is the only uniform steady state. Neither curve marks the boundary between stripes and spots. The Hopf curve runs along the lower edge of the uniform V-rich region, and the saddle-node curve runs through the patterned band.

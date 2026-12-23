@@ -4,6 +4,7 @@ export class Interaction {
         this.solver = solver;
         this.brushRadius = 5;
         this.painting = false;
+        this.enabled = true;
 
         canvas.addEventListener('mousedown', (e) => this._onDown(e.clientX, e.clientY));
         canvas.addEventListener('mousemove', (e) => this._onMove(e.clientX, e.clientY));
@@ -22,6 +23,7 @@ export class Interaction {
     }
 
     _onDown(clientX, clientY) {
+        if (!this.enabled) return;
         this.painting = true;
         this._paint(clientX, clientY);
     }

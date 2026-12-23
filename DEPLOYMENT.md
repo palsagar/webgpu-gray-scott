@@ -52,7 +52,8 @@ custom event, clear the `grayscott.tour.v1` localStorage key, reload, and click
 ### Events
 
 Pageviews are automatic. Custom events: `tour-started`, `tour-completed`,
-`tour-skipped`, `preset-changed` (`{ preset }`), `resolution-changed` (`{ res }`).
+`tour-skipped`, `preset-changed` (`{ preset }`), `resolution-changed` (`{ res }`),
+`map-opened`, `map-point-opened` (`{ F, k }`).
 
 ### Notes
 

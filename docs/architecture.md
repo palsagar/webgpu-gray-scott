@@ -23,14 +23,18 @@ graph TD
     main --> Interaction["interaction.js"]
     main --> UI["ui.js"]
     main --> Tour["tour.js"]
+    main --> Map["map.js"]
+    Map --> MapMath["map-math.js"]
+    Map --> Presets
+    Map --> Analytics
     UI --> Presets["presets.js"]
     UI --> Analytics["analytics.js"]
     Tour --> Analytics
 ```
 
-**`main.js`** — entry point. Requests WebGPU adapter/device, builds solver/renderer/interaction/UI/tour, loads the default preset, exposes `window.__grayscott`, and runs the rAF loop.
+**`main.js`** — entry point. Requests WebGPU adapter/device, builds solver/renderer/interaction/UI/map/tour, loads the default preset, exposes `window.__grayscott`, and runs the rAF loop.
 
-**`solver.js`** — owns GPU compute state: four storage buffers (u, v, uNew, vNew), one 32-byte uniform buffer, one compute pipeline, two ping-pong bind groups.
+**`solver.js`** — owns GPU compute state: four storage buffers (u, v, uNew, vNew), one 48-byte uniform buffer, one compute pipeline, two ping-pong bind groups.
 
 **`renderer.js`** — GPU field render pass: samples the V storage buffer in a fragment shader (manual bilinear), viridis LUT texture, DPR-aware canvas backing (`resizeCanvas()`), `captureNextFrame()` test seam.
 
@@ -38,19 +42,24 @@ graph TD
 
 **`ui.js`** — DOM bindings for presets, F/k/speed/brush sliders, playback, resolution, keyboard shortcuts, guide modal, and tour replay. Keyboard input is ignored while the guide overlay is open or the tour is active. Preset and resolution buttons call `trackEvent()` only for trusted (`e.isTrusted`) clicks, so synthetic tour-reset clicks are not tracked.
 
+**`map.js`** — the `ParamMap` class: enters and leaves map mode, seeds the map, handles zoom, pan and click-to-open, and draws the overlay canvas. See [Parameter Map](#12-parameter-map).
+
+**`map-math.js`** — the two bifurcation curve formulas and the map window arithmetic. It uses no DOM and no GPU.
+
 **`tour.js`** — 11-step onboarding engine: welcome modal, spotlight hole, Next/Back/Skip, Escape to exit, do-it gestures (click/change/drag). Start unconditionally resets state to Default preset / 512 / playing. Uses `localStorage` key `grayscott.tour.v1` (values `done`/`skipped`) to gate the welcome modal.
 
 **`analytics.js`** — thin `trackEvent()` wrapper around `window.umami.track()`. No-op when `window.umami` is absent.
 
-**`presets.js`** — 12 preset configs (F, k, seed type) plus `loadPreset()` and `clearField()`.
+**`presets.js`** — 12 preset configs (F, k, seed type) plus `loadPreset()`, `loadSeed()` and `clearField()`.
 
 ## 3. Frame Loop
 
 One `requestAnimationFrame(frame)` iteration in `main.js`:
 
-1. If not paused: `solver.step(ui.substepsPerFrame)` — one command encoder, N compute passes.
-2. `renderer.draw()` — one render pass drawing the current V buffer through the LUT; same-frame display (no readback latency).
-3. Every 10 frames: update the perf HUD with ms/frame, fps, grid size, and substeps.
+1. `paramMap.tick()` — in map mode, while not paused, writes one new random seed spot into the field. It does nothing in the normal view.
+2. If not paused: `solver.step(ui.substepsPerFrame)` — one command encoder, N compute passes.
+3. `renderer.draw()` — one render pass drawing the current V buffer through the LUT; same-frame display (no readback latency).
+4. Every 10 frames: update the perf HUD with ms/frame, fps, grid size, and substeps.
 
 `substepsPerFrame` is user-controlled **1–64** (default **16**).
 
@@ -65,7 +74,7 @@ Four storage buffers (u, v, uNew, vNew), each `numX × numY × 4` bytes:
 | u, v | STORAGE \| COPY_SRC \| COPY_DST |
 | uNew, vNew | STORAGE \| COPY_SRC \| COPY_DST |
 
-One uniform buffer (32 bytes, std140):
+One uniform buffer (48 bytes, std140):
 
 | Offset | Field |
 |---|---|
@@ -76,7 +85,11 @@ One uniform buffer (32 bytes, std140):
 | 16 | F (f32) |
 | 20 | k (f32) |
 | 24 | dt (f32) |
-| 28 | padding |
+| 28 | mode (u32): 0 uniform, 1 parameter map |
+| 32 | kMin (f32) |
+| 36 | kMax (f32) |
+| 40 | fMin (f32) |
+| 44 | fMax (f32) |
 
 Fixed: Du = 0.2097, Dv = 0.105, dt = 1.0.
 
@@ -159,7 +172,7 @@ Circular brush of radius `interaction.brushRadius` (**1–20**, default **5**) w
 
 | Control | Range / Values |
 |---|---|
-| F | 0.01–0.08, step 0.001 |
+| F | 0.004–0.08, step 0.001 |
 | k | 0.03–0.07, step 0.0001 |
 | Speed | 1–64 substeps/frame |
 | Brush | 1–20 cells |
@@ -173,6 +186,8 @@ Circular brush of radius `interaction.brushRadius` (**1–20**, default **5**) w
 | `C` | Clear field |
 | `J` / `K` | Decrease / increase F by 0.001 |
 | `H` / `L` | Decrease / increase k by 0.0001 |
+
+In map mode, the F and k sliders and the resolution buttons are disabled, the brush is off, and `J`, `K`, `H`, `L` do nothing. `R` and the **Reset** button re-seed the map.
 
 Keyboard is gated when a tour or the guide overlay is active, or when an `<input>` has focus.
 
@@ -202,13 +217,73 @@ Tour state is persisted in `localStorage` under `grayscott.tour.v1` (`done` or `
 | `tour-skipped` | — |
 | `preset-changed` | `{ preset }` |
 | `resolution-changed` | `{ res: 256 \| 512 \| 1024 }` |
+| `map-opened` | — |
+| `map-point-opened` | `{ F, k }`, rounded to 4 decimals |
 
-Synthetic clicks used by the tour's `_resetToCleanState()` are not tracked because `ui.js` gates `trackEvent()` behind `e.isTrusted`.
+Synthetic clicks used by the tour's `_resetToCleanState()` are not tracked because `ui.js` gates `trackEvent()` behind `e.isTrusted`. `map.js` applies the same rule to its two events.
 
 ## 11. Tests
 
-`npm test` runs Playwright headed on port 8321 with `--enable-unsafe-webgpu`. The suite is 33/33:
+`npm test` runs Playwright headed on port 8321 with `--enable-unsafe-webgpu`. The suite is 55/55:
 
 - `tests/tour.spec.js` — 19 tests covering the 11-step `STEPS` script, do-it gestures, welcome gating, keyboard gating, reduced motion, and reset behavior.
 - `tests/analytics.spec.js` — 7 tests covering the inert-by-default contract and `trackEvent()` forwarding.
 - `tests/render.spec.js` — 7 tests covering LUT mapping, paint orientation, resolution switching, backing-store decoupling, and window resize, all sampling pixels via the `captureNextFrame()` seam.
+- `tests/map.spec.js` — 22 tests covering the map-mode shader (position-dependent F and k, clamped edges), the curve and window arithmetic, entering and leaving the map, click-to-open, disabled controls, zoom, pan, browser resize, the overlay canvas, analytics events, and the guide section.
+
+## 12. Parameter Map
+
+The parameter map runs one simulation in which F and k depend on the position, so that many pattern regimes are visible at the same time. The **Map** button turns it on and off.
+
+### Mode switch
+
+Entering the map resizes the grid to 1024 rows, with a column count that matches the shape of the canvas (rounded to a multiple of 8). It then sets the `mode` uniform to 1 together with the four window limits `kMin`, `kMax`, `fMin` and `fMax`, and seeds the field.
+
+In map mode the compute shader takes k from the column (increasing to the right) and F from the row (increasing upward). The uniform `F` and `k` are not used.
+
+Leaving the map sets `mode` back to 0, restores the previous grid size and cancels any pending re-seed. There are four ways to leave:
+
+| Action | Result in the normal view |
+|---|---|
+| **Map** button | The previous preset is loaded again. If the view had been opened from a map point, its F and k are kept and the field is re-seeded. |
+| Preset button | That preset is loaded. |
+| **Replay the Tour** | The map is left as with the **Map** button, and then the tour starts. |
+| Click on a map point | The F and k at that point are applied with the scattered circles seed, and no preset is marked as active. |
+
+A click is a press and release with less than 4 CSS pixels of pointer travel. More travel makes it a drag.
+
+### Clamped edges
+
+The normal view has periodic boundaries. The map cannot use them, because opposite edges of the canvas have unrelated F and k, and wrapping would let one regime leak into the other. In map mode a neighbour outside the grid is replaced by the edge cell itself.
+
+### Seeding and re-seeding
+
+`reseed()` fills the field with u = 1, v = 0 and then places small spots on a jittered grid, one about every 28 cells, so that every part of the map has a seed nearby. Patterns can die out in some regions, so `tick()` also writes one spot of radius 4 at a random position in every frame while the simulation runs.
+
+A full re-seed also happens 300 ms after the last zoom or pan step, because the old field belongs to different parameter values. Further steps within that time restart the delay.
+
+### Window and limits
+
+The window is the part of the (F, k) plane on screen.
+
+| | k | F |
+|---|---|---|
+| Default window | 0.038 to 0.068 | 0.004 to 0.08 |
+| Outer limits | 0.03 to 0.07 | 0.004 to 0.08 |
+
+The mouse wheel zooms about the last pointer position over the canvas. Zooming in stops when each side of the window is 1/16 of the outer range. Zooming out stops at the outer limits. Dragging pans the window, and the window never moves outside the outer limits. The window is remembered when the map is closed and opened again.
+
+### Overlay canvas
+
+A second, two-dimensional canvas (`#map-overlay`) lies over the WebGPU canvas and is shown only in map mode. It draws:
+
+- the saddle-node curve (solid) and the Hopf curve (dashed), with their names (see [Bifurcation Curves of the Uniform States](reaction-diffusion.md#4-bifurcation-curves-of-the-uniform-states));
+- a marker and a name for each preset inside the window;
+- tick labels for k along the bottom and F along the left side;
+- a readout of F and k next to the cursor.
+
+It is redrawn when the window changes, when the pointer moves or leaves the canvas, and when the container is resized.
+
+### Analytics
+
+Opening the map with the **Map** button sends `map-opened`. Opening a point sends `map-point-opened` with F and k rounded to 4 decimals. Both are sent only for trusted events.

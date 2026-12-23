@@ -132,11 +132,14 @@ function generateSeed(type, numX, numY) {
 
 export function loadPreset(name, solver) {
     const preset = PRESETS[name];
-    const { numX, numY, device } = solver;
-
     solver.setParams({ F: preset.F, k: preset.k });
+    loadSeed(preset.seed, solver);
+}
 
-    const { uData, vData } = generateSeed(preset.seed, numX, numY);
+/** Writes a fresh seed pattern to all four buffers; F and k are left alone. */
+export function loadSeed(seedType, solver) {
+    const { numX, numY, device } = solver;
+    const { uData, vData } = generateSeed(seedType, numX, numY);
 
     solver.resetFlipState();
     device.queue.writeBuffer(solver.u, 0, uData);

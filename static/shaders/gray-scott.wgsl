@@ -6,7 +6,11 @@ struct Params {
     F    : f32,
     k    : f32,
     dt   : f32,
-    pad  : u32,
+    mode : u32,   // 0: uniform F and k, periodic; 1: parameter map, clamped edges
+    kMin : f32,
+    kMax : f32,
+    fMin : f32,
+    fMax : f32,
 }
 
 @group(0) @binding(0) var<uniform> p : Params;
@@ -27,11 +31,13 @@ fn main(@builtin(global_invocation_id) id : vec3u) {
     let u = uIn[idx];
     let v = vIn[idx];
 
-    // 5-point Laplacian with periodic boundary (modular arithmetic)
-    let left  = ((i + p.numX - 1u) % p.numX) * p.numY + j;
-    let right = ((i + 1u)          % p.numX) * p.numY + j;
-    let up    = i * p.numY + (j + 1u)          % p.numY;
-    let down  = i * p.numY + (j + p.numY - 1u) % p.numY;
+    // 5-point Laplacian: periodic boundary (modular arithmetic) in mode 0,
+    // clamped to the edge in map mode, where opposite edges have unrelated F and k
+    let periodic = p.mode == 0u;
+    let left  = select(max(i, 1u) - 1u,         (i + p.numX - 1u) % p.numX, periodic) * p.numY + j;
+    let right = select(min(i + 1u, p.numX - 1u), (i + 1u)         % p.numX, periodic) * p.numY + j;
+    let up    = i * p.numY + select(min(j + 1u, p.numY - 1u), (j + 1u)          % p.numY, periodic);
+    let down  = i * p.numY + select(max(j, 1u) - 1u,          (j + p.numY - 1u) % p.numY, periodic);
 
     let lapU = uIn[left] + uIn[right] + uIn[up] + uIn[down] - 4.0 * u;
     let lapV = vIn[left] + vIn[right] + vIn[up] + vIn[down] - 4.0 * v;
@@ -39,7 +45,15 @@ fn main(@builtin(global_invocation_id) id : vec3u) {
     // Reaction: U + 2V -> 3V (autocatalytic)
     let uvv = u * v * v;
 
+    // Map mode: k varies along x, F varies along y
+    var F = p.F;
+    var k = p.k;
+    if (!periodic) {
+        k = mix(p.kMin, p.kMax, (f32(i) + 0.5) / f32(p.numX));
+        F = mix(p.fMin, p.fMax, (f32(j) + 0.5) / f32(p.numY));
+    }
+
     // Forward Euler update
-    uOut[idx] = u + p.dt * (p.Du * lapU - uvv + p.F * (1.0 - u));
-    vOut[idx] = v + p.dt * (p.Dv * lapV + uvv - (p.F + p.k) * v);
+    uOut[idx] = u + p.dt * (p.Du * lapU - uvv + F * (1.0 - u));
+    vOut[idx] = v + p.dt * (p.Dv * lapV + uvv - (F + k) * v);
 }

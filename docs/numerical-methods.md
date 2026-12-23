@@ -16,7 +16,7 @@ The simulator uses **FTCS (Forward-Time Centered-Space)**: explicit Euler in tim
 
 This is O(Δx²) accurate. The grid uses **column-major indexing**: `idx = i * numY + j`, where i is the column index and j is the row index. This convention is consistent across all JavaScript modules and the WGSL shader (`gray-scott.wgsl`).
 
-**Periodic boundary conditions.** Neighbor indices wrap using modular arithmetic:
+**Periodic boundary conditions.** Neighbor indices wrap using modular arithmetic (the parameter map mode clamps them at the edges instead):
 
 ```
 left  = ((i + numX - 1) % numX) * numY + j

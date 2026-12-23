@@ -16,7 +16,7 @@ Open `http://localhost:8002` in Chrome/Edge (requires WebGPU). No build step —
 
 ## Architecture
 
-Real-time Gray-Scott reaction-diffusion solver running on the client GPU via a single WebGPU compute shader. FTCS scheme (Forward-Time Centered-Space) with periodic boundary conditions.
+Real-time Gray-Scott reaction-diffusion solver running on the client GPU via a single WebGPU compute shader. FTCS scheme (Forward-Time Centered-Space) with periodic boundary conditions; the parameter map mode clamps at the edges instead.
 
 **Module graph:**
 ```
@@ -26,18 +26,21 @@ main.js          → WebGPU init, RAF loop: solver.step() → renderer.draw()
 ├── interaction.js → mouse brush painting (circular, writes u=0.5 v=0.5 to all 4 buffers)
 ├── ui.js        → DOM bindings: presets, F/k/brush/speed sliders, playback, resolution, keyboard, guide modal, tour replay
 ├── presets.js   → 12 (F,k) presets + 3 seed pattern generators, loadPreset() and clearField()
+├── map.js       → parameter map mode: k along x, F along y, seeding, zoom/pan, click-to-open, 2D overlay canvas
+├── map-math.js  → bifurcation curve formulas and map window arithmetic (no DOM, no GPU)
 ├── tour.js      → 11-step welcome + spotlight tour, localStorage gating, do-it gestures
 └── analytics.js → trackEvent() wrapper around window.umami.track(); no-op if absent
 ```
 
-**Tests:** `npm test` runs 33 Playwright tests headed on port 8321 with `--enable-unsafe-webgpu`:
+**Tests:** `npm test` runs 55 Playwright tests headed on port 8321 with `--enable-unsafe-webgpu`:
 - `tests/tour.spec.js` — 19 tests for the tour engine and STEPS script.
 - `tests/analytics.spec.js` — 7 tests for the inert-by-default analytics contract.
 - `tests/render.spec.js` — 7 tests for the GPU field renderer, sampling pixels via the `captureNextFrame()` seam.
+- `tests/map.spec.js` — 22 tests for the parameter map: map-mode shader, curve and window arithmetic, mode switching, zoom/pan/click, overlay, analytics, and the guide section.
 
 **Server:** `server.py` adds `NoCacheMiddleware` and `UmamiInjectionMiddleware` to FastAPI. Umami is only injected when `UMAMI_DOMAIN` and `UMAMI_ID` pass validation; otherwise the tag is omitted and local dev/tests are never tracked.
 
-**Compute shader** (`static/shaders/gray-scott.wgsl`): single entry point, 8×8 workgroup, 5-point Laplacian with periodic wrapping via modular arithmetic, forward Euler update. ~45 lines.
+**Compute shader** (`static/shaders/gray-scott.wgsl`): single entry point, 8×8 workgroup, 5-point Laplacian with periodic wrapping via modular arithmetic (map mode clamps at the edges instead), forward Euler update. ~60 lines.
 
 ## Key Conventions
 
@@ -53,14 +56,18 @@ main.js          → WebGPU init, RAF loop: solver.step() → renderer.draw()
 
 **No canvas Y-flip:** NDC y-up matches sim j-up, so the fullscreen triangle's uv needs no inversion (the old CPU path flipped manually).
 
-## Uniform Buffer Layout (32 bytes, std140)
+## Uniform Buffer Layout (48 bytes, std140)
 
 ```
 offset  0: numX (u32)    offset 16: F  (f32)
 offset  4: numY (u32)    offset 20: k  (f32)
 offset  8: Du   (f32)    offset 24: dt (f32)
-offset 12: Dv   (f32)    offset 28: pad (u32)
+offset 12: Dv   (f32)    offset 28: mode (u32)
+offset 32: kMin (f32)    offset 40: fMin (f32)
+offset 36: kMax (f32)    offset 44: fMax (f32)
 ```
+
+`mode` 0 uses the uniform F and k with periodic boundaries. `mode` 1 (parameter map) varies k from kMin to kMax along x and F from fMin to fMax along y, with edges clamped.
 
 Fixed values: Du=0.2097, Dv=0.105, dt=1.0. Stability constraint: dt ≤ 1/(4×Du) ≈ 1.19.
 
