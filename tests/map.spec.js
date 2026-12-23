@@ -78,3 +78,66 @@ test('map mode does not wrap: the left edge does not leak into the right edge', 
     await runFrames(page, 2);
     expect(isBlack(await sampleAt(page, 0.999, 0.5))).toBe(true);
 });
+
+const math = (page, fn, ...args) => page.evaluate(async ({ fn, args }) => {
+    const m = await import('./js/map-math.js');
+    return typeof m[fn] === 'function' ? m[fn](...args) : m[fn];
+}, { fn, args });
+
+test('map-math: curve formulas', async ({ page }) => {
+    await boot(page);
+    // Both branches of the saddle-node curve pass through k = 0.06 (at F = 0.04 and F = 0.09)
+    expect(await math(page, 'saddleNodeK', 0.04)).toBeCloseTo(0.06, 9);
+    expect(await math(page, 'saddleNodeK', 0.09)).toBeCloseTo(0.06, 9);
+    expect(await math(page, 'hopfF', 0.03)).toBeCloseTo(0.008604, 6);
+    // The two curves meet at the Takens-Bogdanov point k = F = 1/16
+    expect(await math(page, 'saddleNodeK', 1 / 16)).toBeCloseTo(1 / 16, 9);
+    expect(await math(page, 'hopfF', 1 / 16)).toBeCloseTo(1 / 16, 9);
+    expect(await page.evaluate(async () => Number.isNaN((await import('./js/map-math.js')).hopfF(0.065)))).toBe(true);
+});
+
+test('map-math: paramsAt and fractionOf are inverses', async ({ page }) => {
+    await boot(page);
+    const win = await math(page, 'MAP_DEFAULT_WINDOW');
+    const p = await math(page, 'paramsAt', win, 0.5, 0.5);
+    expect(p.k).toBeCloseTo(0.053, 9);
+    expect(p.F).toBeCloseTo(0.042, 9);
+    const f = await math(page, 'fractionOf', win, 0.0455, 0.061);
+    expect(f.tx).toBeCloseTo(0.25, 9);
+    expect(f.ty).toBeCloseTo(0.75, 9);
+});
+
+test('map-math: zoom keeps the cursor point fixed and respects the limits', async ({ page }) => {
+    await boot(page);
+    const win = await math(page, 'MAP_DEFAULT_WINDOW');
+    const ext = await math(page, 'MAP_EXTENT');
+    const z = await math(page, 'zoomWindow', win, 0.25, 0.75, 0.5);
+    expect(z.kMax - z.kMin).toBeCloseTo(0.015, 9);
+    expect(z.fMax - z.fMin).toBeCloseTo(0.038, 9);
+    const before = await math(page, 'paramsAt', win, 0.25, 0.75);
+    const after = await math(page, 'paramsAt', z, 0.25, 0.75);
+    expect(after.k).toBeCloseTo(before.k, 9);
+    expect(after.F).toBeCloseTo(before.F, 9);
+    // Extreme zoom in, cursor in a corner
+    const tiny = await math(page, 'zoomWindow', win, 1, 1, 1e-9);
+    expect(tiny.kMax - tiny.kMin).toBeCloseTo(0.04 / 16, 9);
+    expect(tiny.fMax - tiny.fMin).toBeCloseTo(0.076 / 16, 9);
+    expect(tiny.kMax).toBeLessThanOrEqual(ext.kMax + 1e-12);
+    expect(tiny.fMax).toBeLessThanOrEqual(ext.fMax + 1e-12);
+    // Extreme zoom out lands exactly on the extent
+    const huge = await math(page, 'zoomWindow', win, 0, 0, 1e9);
+    for (const key of ['kMin', 'kMax', 'fMin', 'fMax']) expect(huge[key]).toBeCloseTo(ext[key], 9);
+});
+
+test('map-math: pan follows the pointer and stops at the extent', async ({ page }) => {
+    await boot(page);
+    const win = await math(page, 'MAP_DEFAULT_WINDOW');
+    const p = await math(page, 'panWindow', win, 0.1, 0);
+    expect(p.kMin).toBeCloseTo(0.035, 9);
+    expect(p.kMax).toBeCloseTo(0.065, 9);
+    const far = await math(page, 'panWindow', win, 5, 5);
+    expect(far.kMin).toBeCloseTo(0.03, 9);
+    expect(far.kMax).toBeCloseTo(0.06, 9);
+    expect(far.fMin).toBeCloseTo(0.004, 9);
+    expect(far.fMax).toBeCloseTo(0.08, 9);
+});
