@@ -30,7 +30,7 @@ graph TD
 
 **`main.js`** — entry point. Requests WebGPU adapter/device, builds solver/renderer/interaction/UI/tour, loads the default preset, exposes `window.__grayscott`, and runs the rAF loop.
 
-**`solver.js`** — owns GPU compute state: four storage buffers (u, v, uNew, vNew), one 32-byte uniform buffer, one compute pipeline, two ping-pong bind groups.
+**`solver.js`** — owns GPU compute state: four storage buffers (u, v, uNew, vNew), one 48-byte uniform buffer, one compute pipeline, two ping-pong bind groups.
 
 **`renderer.js`** — GPU field render pass: samples the V storage buffer in a fragment shader (manual bilinear), viridis LUT texture, DPR-aware canvas backing (`resizeCanvas()`), `captureNextFrame()` test seam.
 
@@ -65,7 +65,7 @@ Four storage buffers (u, v, uNew, vNew), each `numX × numY × 4` bytes:
 | u, v | STORAGE \| COPY_SRC \| COPY_DST |
 | uNew, vNew | STORAGE \| COPY_SRC \| COPY_DST |
 
-One uniform buffer (32 bytes, std140):
+One uniform buffer (48 bytes, std140):
 
 | Offset | Field |
 |---|---|
@@ -76,7 +76,11 @@ One uniform buffer (32 bytes, std140):
 | 16 | F (f32) |
 | 20 | k (f32) |
 | 24 | dt (f32) |
-| 28 | padding |
+| 28 | mode (u32): 0 uniform, 1 parameter map |
+| 32 | kMin (f32) |
+| 36 | kMax (f32) |
+| 40 | fMin (f32) |
+| 44 | fMax (f32) |
 
 Fixed: Du = 0.2097, Dv = 0.105, dt = 1.0.
 

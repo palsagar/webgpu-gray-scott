@@ -6,7 +6,10 @@ export class Solver {
         this.paused = false;
         this._flip = false;
 
-        this.params = { Du: 0.2097, Dv: 0.105, F: 0.028, k: 0.062, dt: 1.0 };
+        this.params = {
+            Du: 0.2097, Dv: 0.105, F: 0.028, k: 0.062, dt: 1.0,
+            mode: 0, kMin: 0.038, kMax: 0.068, fMin: 0.004, fMax: 0.08,
+        };
 
         this._createBuffers();
     }
@@ -22,7 +25,7 @@ export class Solver {
         this.vNew = device.createBuffer({ size, usage: storageUsage });
 
         this.uniformBuf = device.createBuffer({
-            size: 32,
+            size: 48,
             usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
         });
     }
@@ -30,7 +33,7 @@ export class Solver {
     writeUniforms() {
         const { numX, numY } = this;
         const p = this.params;
-        const ab = new ArrayBuffer(32);
+        const ab = new ArrayBuffer(48);
         const dv = new DataView(ab);
         dv.setUint32(0,  numX,  true);
         dv.setUint32(4,  numY,  true);
@@ -39,7 +42,11 @@ export class Solver {
         dv.setFloat32(16, p.F,  true);
         dv.setFloat32(20, p.k,  true);
         dv.setFloat32(24, p.dt, true);
-        dv.setUint32(28, 0,     true);
+        dv.setUint32(28, p.mode, true);
+        dv.setFloat32(32, p.kMin, true);
+        dv.setFloat32(36, p.kMax, true);
+        dv.setFloat32(40, p.fMin, true);
+        dv.setFloat32(44, p.fMax, true);
         this.device.queue.writeBuffer(this.uniformBuf, 0, ab);
     }
 

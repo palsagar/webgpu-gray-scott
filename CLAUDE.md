@@ -53,14 +53,18 @@ main.js          → WebGPU init, RAF loop: solver.step() → renderer.draw()
 
 **No canvas Y-flip:** NDC y-up matches sim j-up, so the fullscreen triangle's uv needs no inversion (the old CPU path flipped manually).
 
-## Uniform Buffer Layout (32 bytes, std140)
+## Uniform Buffer Layout (48 bytes, std140)
 
 ```
 offset  0: numX (u32)    offset 16: F  (f32)
 offset  4: numY (u32)    offset 20: k  (f32)
 offset  8: Du   (f32)    offset 24: dt (f32)
-offset 12: Dv   (f32)    offset 28: pad (u32)
+offset 12: Dv   (f32)    offset 28: mode (u32)
+offset 32: kMin (f32)    offset 40: fMin (f32)
+offset 36: kMax (f32)    offset 44: fMax (f32)
 ```
+
+`mode` 0 uses the uniform F and k with periodic boundaries. `mode` 1 (parameter map) varies k from kMin to kMax along x and F from fMin to fMax along y, with edges clamped.
 
 Fixed values: Du=0.2097, Dv=0.105, dt=1.0. Stability constraint: dt ≤ 1/(4×Du) ≈ 1.19.
 
