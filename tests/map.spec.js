@@ -351,3 +351,13 @@ test('overlay draws without errors where the curves do not exist (k > 1/16)', as
     expect(errors).toEqual([]);
     await expect(page.locator('#map-overlay')).toBeVisible();
 });
+
+test('guide explains the parameter map', async ({ page }) => {
+    await boot(page);
+    await page.click('#btn-guide');
+    const section = page.locator('.guide-section', { hasText: 'Parameter Map' });
+    await section.locator('.guide-section-header').click();
+    await expect(section).toHaveClass(/guide-section-open/);
+    await expect(section).toContainText('saddle-node');
+    await expect(section).toContainText('Hopf');
+});

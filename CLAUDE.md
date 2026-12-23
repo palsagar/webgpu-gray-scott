@@ -16,7 +16,7 @@ Open `http://localhost:8002` in Chrome/Edge (requires WebGPU). No build step —
 
 ## Architecture
 
-Real-time Gray-Scott reaction-diffusion solver running on the client GPU via a single WebGPU compute shader. FTCS scheme (Forward-Time Centered-Space) with periodic boundary conditions.
+Real-time Gray-Scott reaction-diffusion solver running on the client GPU via a single WebGPU compute shader. FTCS scheme (Forward-Time Centered-Space) with periodic boundary conditions; the parameter map mode clamps at the edges instead.
 
 **Module graph:**
 ```
@@ -26,18 +26,21 @@ main.js          → WebGPU init, RAF loop: solver.step() → renderer.draw()
 ├── interaction.js → mouse brush painting (circular, writes u=0.5 v=0.5 to all 4 buffers)
 ├── ui.js        → DOM bindings: presets, F/k/brush/speed sliders, playback, resolution, keyboard, guide modal, tour replay
 ├── presets.js   → 12 (F,k) presets + 3 seed pattern generators, loadPreset() and clearField()
+├── map.js       → parameter map mode: k along x, F along y, seeding, zoom/pan, click-to-open, 2D overlay canvas
+├── map-math.js  → bifurcation curve formulas and map window arithmetic (no DOM, no GPU)
 ├── tour.js      → 11-step welcome + spotlight tour, localStorage gating, do-it gestures
 └── analytics.js → trackEvent() wrapper around window.umami.track(); no-op if absent
 ```
 
-**Tests:** `npm test` runs 33 Playwright tests headed on port 8321 with `--enable-unsafe-webgpu`:
+**Tests:** `npm test` runs 54 Playwright tests headed on port 8321 with `--enable-unsafe-webgpu`:
 - `tests/tour.spec.js` — 19 tests for the tour engine and STEPS script.
 - `tests/analytics.spec.js` — 7 tests for the inert-by-default analytics contract.
 - `tests/render.spec.js` — 7 tests for the GPU field renderer, sampling pixels via the `captureNextFrame()` seam.
+- `tests/map.spec.js` — 21 tests for the parameter map: map-mode shader, curve and window arithmetic, mode switching, zoom/pan/click, overlay, analytics, and the guide section.
 
 **Server:** `server.py` adds `NoCacheMiddleware` and `UmamiInjectionMiddleware` to FastAPI. Umami is only injected when `UMAMI_DOMAIN` and `UMAMI_ID` pass validation; otherwise the tag is omitted and local dev/tests are never tracked.
 
-**Compute shader** (`static/shaders/gray-scott.wgsl`): single entry point, 8×8 workgroup, 5-point Laplacian with periodic wrapping via modular arithmetic, forward Euler update. ~45 lines.
+**Compute shader** (`static/shaders/gray-scott.wgsl`): single entry point, 8×8 workgroup, 5-point Laplacian with periodic wrapping via modular arithmetic (map mode clamps at the edges instead), forward Euler update. ~60 lines.
 
 ## Key Conventions
 

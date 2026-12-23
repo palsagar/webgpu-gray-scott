@@ -19,8 +19,9 @@ Open http://localhost:8002 in Chrome 113+ (WebGPU required).
 ## Using Gray-Scott
 
 - **12 presets** — spots, solitons, worms, mazes, holes, chaos, waves, U-Skate, and more from Pearson's (F, k) phase diagram.
+- **Parameter map** — press **Map** to run the (F, k) plane on one screen, with k increasing to the right and F upward; scroll to zoom, drag to pan, click a point to open it.
 - **Brush painting** — click and drag on the field to seed activator V; brush radius 1–20 cells.
-- **Live parameters** — F (0.01–0.08) and k (0.03–0.07) sliders, with J/K and H/L keyboard nudges.
+- **Live parameters** — F (0.004–0.08) and k (0.03–0.07) sliders, with J/K and H/L keyboard nudges.
 - **Speed** — 1–64 substeps per frame (default 16).
 - **Resolution** — 256 / 512 / 1024 cells (default 512).
 - **First visit** opens an 11-step onboarding tour; replay it anytime via **Replay the Tour** in the guide.
@@ -59,6 +60,6 @@ Verified against code:
 
 ## Develop
 
-- `npm test` — 33/33 Playwright; headed, port 8321, `--enable-unsafe-webgpu`
+- `npm test` — 54/54 Playwright; headed, port 8321, `--enable-unsafe-webgpu`
 - No build step — vanilla ES modules
 - `Dockerfile` + [DEPLOYMENT.md](DEPLOYMENT.md) for shipping
