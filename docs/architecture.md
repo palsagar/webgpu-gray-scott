@@ -224,12 +224,12 @@ Synthetic clicks used by the tour's `_resetToCleanState()` are not tracked becau
 
 ## 11. Tests
 
-`npm test` runs Playwright headed on port 8321 with `--enable-unsafe-webgpu`. The suite is 54/54:
+`npm test` runs Playwright headed on port 8321 with `--enable-unsafe-webgpu`. The suite is 55/55:
 
 - `tests/tour.spec.js` — 19 tests covering the 11-step `STEPS` script, do-it gestures, welcome gating, keyboard gating, reduced motion, and reset behavior.
 - `tests/analytics.spec.js` — 7 tests covering the inert-by-default contract and `trackEvent()` forwarding.
 - `tests/render.spec.js` — 7 tests covering LUT mapping, paint orientation, resolution switching, backing-store decoupling, and window resize, all sampling pixels via the `captureNextFrame()` seam.
-- `tests/map.spec.js` — 21 tests covering the map-mode shader (position-dependent F and k, clamped edges), the curve and window arithmetic, entering and leaving the map, click-to-open, disabled controls, zoom, pan, browser resize, the overlay canvas, analytics events, and the guide section.
+- `tests/map.spec.js` — 22 tests covering the map-mode shader (position-dependent F and k, clamped edges), the curve and window arithmetic, entering and leaving the map, click-to-open, disabled controls, zoom, pan, browser resize, the overlay canvas, analytics events, and the guide section.
 
 ## 12. Parameter Map
 

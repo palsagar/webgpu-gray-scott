@@ -279,10 +279,12 @@ export class ParamMap {
 
         // Boxes that labels keep clear of, starting with the HUD and the colorbar
         const origin = this._container.getBoundingClientRect();
-        const taken = ['perf-hud', 'colorbar'].map((id) => {
+        const boxOf = (id) => {
             const r = document.getElementById(id).getBoundingClientRect();
             return { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height };
-        });
+        };
+        const colorbar = boxOf('colorbar');
+        const taken = [boxOf('perf-hud'), colorbar];
         const isFree = (b) => b.x >= 0 && b.y >= 0 && b.x + b.w <= w && b.y + b.h <= h
             && !taken.some(t => b.x < t.x + t.w && t.x < b.x + b.w && b.y < t.y + t.h && t.y < b.y + b.h);
         const labelWidth = (text) => ctx.measureText(text).width + 8;
@@ -365,9 +367,8 @@ export class ParamMap {
             const bw = labelWidth(text);
             const x = at.tx * w;
             const y = (1 - at.ty) * h;
-            const colorbarLeft = taken[1].x;
             drawLabel(text, {
-                x: x + 14 + bw <= colorbarLeft ? x + 14 : Math.max(0, x - 14 - bw),
+                x: x + 14 + bw <= colorbar.x ? x + 14 : Math.max(0, x - 14 - bw),
                 y: y + 14 + LABEL_HEIGHT <= h ? y + 14 : y - 14 - LABEL_HEIGHT,
                 w: bw,
                 h: LABEL_HEIGHT,

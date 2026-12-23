@@ -361,3 +361,19 @@ test('guide explains the parameter map', async ({ page }) => {
     await expect(section).toContainText('saddle-node');
     await expect(section).toContainText('Hopf');
 });
+
+test('leaving the map cancels the pending re-seed', async ({ page }) => {
+    await boot(page);
+    await page.click('#btn-map');
+    const box = await page.locator('#sim-canvas').boundingBox();
+    await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
+    const seeds = await page.evaluate(() => window.__grayscott.paramMap.reseedCount);
+    const before = await mapWindow(page);
+    await page.mouse.wheel(0, -200);
+    await runFrames(page, 3); // wheel events are delivered asynchronously
+    expect(await mapWindow(page)).not.toEqual(before); // so a re-seed is pending
+    await clickCanvas(page, 0.5, 0.5);
+    await page.waitForTimeout(600);
+    expect((await state(page)).active).toBe(false);
+    expect(await page.evaluate(() => window.__grayscott.paramMap.reseedCount)).toBe(seeds);
+});
