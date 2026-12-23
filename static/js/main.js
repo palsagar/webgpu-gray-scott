@@ -3,6 +3,7 @@ import { Renderer } from './renderer.js';
 import { Interaction } from './interaction.js';
 import { UI } from './ui.js';
 import { loadPreset } from './presets.js';
+import { ParamMap } from './map.js';
 import { Tour, STEPS } from './tour.js';
 
 async function init() {
@@ -67,6 +68,9 @@ async function init() {
 
     const ui = new UI(solver, renderer, interaction);
 
+    const paramMap = new ParamMap({ solver, renderer, ui, interaction });
+    ui.paramMap = paramMap;
+
     const tour = new Tour({ ui, interaction, solver, steps: STEPS });
     ui.tour = tour;
 
@@ -78,7 +82,7 @@ async function init() {
     });
 
     // Test handle for browser-driven verification
-    window.__grayscott = { device, solver, renderer, interaction, ui, tour };
+    window.__grayscott = { device, solver, renderer, interaction, ui, tour, paramMap };
 
     // Welcome modal → Guide link
     document.getElementById('open-guide-from-welcome')?.addEventListener('click', (e) => {
@@ -95,6 +99,7 @@ async function init() {
     function frame() {
         const t0 = performance.now();
 
+        paramMap.tick();
         if (!solver.paused) {
             solver.step(ui.substepsPerFrame);
         }

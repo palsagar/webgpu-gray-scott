@@ -1,4 +1,4 @@
-import { loadPreset, clearField, PRESETS } from './presets.js';
+import { loadPreset, loadSeed, clearField, PRESETS } from './presets.js';
 import { trackEvent } from './analytics.js';
 
 export class UI {
@@ -22,13 +22,21 @@ export class UI {
         this.currentPreset = presetKey;
         loadPreset(presetKey, this.solver);
         const preset = PRESETS[presetKey];
+        this.showParams(preset.F, preset.k);
+    }
+
+    /** Sets both sliders and their value labels; does not touch the solver. */
+    showParams(F, k) {
         const fSlider = document.getElementById('slider-f');
         const kSlider = document.getElementById('slider-k');
-        if (fSlider) { fSlider.value = preset.F; document.getElementById('val-f').textContent = preset.F.toFixed(3); }
-        if (kSlider) { kSlider.value = preset.k; document.getElementById('val-k').textContent = preset.k.toFixed(4); }
+        if (fSlider) { fSlider.value = F; document.getElementById('val-f').textContent = F.toFixed(3); }
+        if (kSlider) { kSlider.value = k; document.getElementById('val-k').textContent = k.toFixed(4); }
     }
 
     reapplyCurrentPreset() {
+        if (this.paramMap?.active) { this.paramMap.reseed(); return; }
+        // No preset after opening a map point: reseed, keep the opened F and k
+        if (this.currentPreset === null) { loadSeed('scatteredCircles', this.solver); return; }
         this._loadAndApplyPreset(this.currentPreset);
     }
 
@@ -120,6 +128,7 @@ export class UI {
     }
 
     _nudgeParam(param, delta) {
+        if (this.paramMap?.active) return;
         const slider = document.getElementById(param === 'F' ? 'slider-f' : 'slider-k');
         if (!slider) return;
         const min = parseFloat(slider.min);

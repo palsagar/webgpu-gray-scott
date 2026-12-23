@@ -141,3 +141,116 @@ test('map-math: pan follows the pointer and stops at the extent', async ({ page 
     expect(far.fMin).toBeCloseTo(0.004, 9);
     expect(far.fMax).toBeCloseTo(0.08, 9);
 });
+
+const state = (page) => page.evaluate(() => {
+    const { solver, paramMap, interaction } = window.__grayscott;
+    return { active: paramMap.active, mode: solver.params.mode, numX: solver.numX, numY: solver.numY,
+             F: solver.params.F, k: solver.params.k, brush: interaction.enabled };
+});
+async function clickCanvas(page, fx, fy) {
+    const box = await page.locator('#sim-canvas').boundingBox();
+    await page.mouse.click(box.x + box.width * fx, box.y + box.height * fy);
+}
+
+test('Map button enters and leaves map mode and restores the grid', async ({ page }) => {
+    await boot(page);
+    const before = await state(page);
+    await page.click('#btn-map');
+    const inMap = await state(page);
+    expect(inMap).toMatchObject({ active: true, mode: 1, numY: 1024, brush: false });
+    expect(inMap.numX % 8).toBe(0);
+    await expect(page.locator('#btn-map')).toHaveClass(/active/);
+    await page.click('#btn-map');
+    expect(await state(page)).toMatchObject({ active: false, mode: 0, numX: before.numX, numY: before.numY, brush: true });
+    await expect(page.locator('[data-preset="default"]')).toHaveClass(/active/);
+});
+
+test('the map forms: dead region on the right, uniform state on the upper left', async ({ page }) => {
+    await boot(page);
+    await page.click('#btn-map');
+    await page.evaluate(() => { const g = window.__grayscott; g.ui.substepsPerFrame = 32; g.paramMap.reseedPerFrame = 0; });
+    await runFrames(page, 300);
+    expect(isBlack(await sampleAt(page, 0.97, 0.97))).toBe(true);
+    expect((await sampleAt(page, 0.03, 0.03))[0]).toBeGreaterThan(100);
+});
+
+test('clicking a map point opens that F and k in the normal view', async ({ page }) => {
+    await boot(page);
+    const before = await state(page);
+    await page.click('#btn-map');
+    await clickCanvas(page, 0.5, 0.5);
+    let s = await state(page);
+    expect(s).toMatchObject({ active: false, mode: 0, numX: before.numX, numY: before.numY });
+    expect(s.k).toBeCloseTo(0.053, 3);
+    expect(s.F).toBeCloseTo(0.042, 3);
+    await expect(page.locator('#val-f')).toHaveText('0.042');
+    await expect(page.locator('[data-preset].active')).toHaveCount(0);
+    // Off-centre click pins the orientation: F increases upward
+    await page.click('#btn-map');
+    await clickCanvas(page, 0.25, 0.25);
+    s = await state(page);
+    expect(s.k).toBeCloseTo(0.0455, 3);
+    expect(s.F).toBeCloseTo(0.061, 3);
+    // Reset keeps the opened F and k
+    await page.keyboard.press('r');
+    expect((await state(page)).F).toBeCloseTo(0.061, 3);
+});
+
+test('controls that do not apply are disabled in map mode', async ({ page }) => {
+    await boot(page);
+    await page.click('#btn-map');
+    await expect(page.locator('#slider-f')).toBeDisabled();
+    await expect(page.locator('#slider-k')).toBeDisabled();
+    for (const b of await page.locator('[data-res]').all()) await expect(b).toBeDisabled();
+    const before = await page.evaluate(() => window.__grayscott.paramMap.reseedCount);
+    await page.keyboard.press('r');
+    await page.keyboard.press('k');
+    await page.keyboard.press('l');
+    expect(await state(page)).toMatchObject({ active: true, mode: 1, numY: 1024 });
+    expect(await page.evaluate(() => window.__grayscott.paramMap.reseedCount)).toBe(before + 1);
+    await page.click('#btn-map');
+    await expect(page.locator('#slider-f')).toBeEnabled();
+    await expect(page.locator('[data-res="512"]')).toBeEnabled();
+});
+
+test('a preset button leaves the map and loads the preset', async ({ page }) => {
+    await boot(page);
+    const before = await state(page);
+    await page.click('#btn-map');
+    await page.click('[data-preset="mazes"]');
+    const s = await state(page);
+    expect(s).toMatchObject({ active: false, mode: 0, numX: before.numX, numY: before.numY });
+    expect(s.F).toBeCloseTo(0.029, 6);
+    await expect(page.locator('[data-preset="mazes"]')).toHaveClass(/active/);
+    await expect(page.locator('#btn-map')).not.toHaveClass(/active/);
+});
+
+test('replaying the tour leaves the map', async ({ page }) => {
+    await boot(page);
+    await page.click('#btn-map');
+    await page.click('#btn-guide');
+    await page.click('#btn-replay-tour');
+    expect((await state(page)).active).toBe(false);
+});
+
+test('F slider reaches the low-F regimes', async ({ page }) => {
+    await boot(page);
+    await expect(page.locator('#slider-f')).toHaveAttribute('min', '0.004');
+});
+
+test('map analytics events', async ({ page }) => {
+    await page.addInitScript(() => {
+        localStorage.setItem('grayscott.tour.v1', 'skipped');
+        window.__umamiCalls = [];
+        window.umami = { track: (n, p) => window.__umamiCalls.push([n, p]) };
+    });
+    await page.goto('/');
+    await page.waitForFunction(() => window.__grayscott?.paramMap, null, { timeout: 20_000 });
+    await page.click('#btn-map');
+    await clickCanvas(page, 0.5, 0.5);
+    const calls = await page.evaluate(() => window.__umamiCalls);
+    expect(calls[0][0]).toBe('map-opened');
+    expect(calls[1][0]).toBe('map-point-opened');
+    expect(calls[1][1].k).toBeCloseTo(0.053, 3);
+    expect(calls[1][1].F).toBeCloseTo(0.042, 3);
+});
