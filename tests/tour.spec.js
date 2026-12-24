@@ -258,6 +258,64 @@ test('the full STEPS walkthrough ends on the pattern opened from the map', async
   expect(state.k).toBeCloseTo(0.053, 3);
 });
 
+test('Back onto a map step opens or closes the map to match what the step describes', async ({ page }) => {
+  await startRealTour(page);
+  for (let i = 0; i < 4; i++) await performCurrentAction(page); // → closing card (index 4)
+
+  const back = page.locator('.tour-footer .tour-btn-secondary');
+  const state = () => page.evaluate(() => ({
+    step: window.__testTour.stepIndex,
+    mapActive: window.__grayscott.paramMap.active,
+    F: window.__grayscott.solver.params.F,
+    k: window.__grayscott.solver.params.k,
+  }));
+
+  // Back to "Pick a point": the map is open again.
+  await back.click();
+  expect(await state()).toMatchObject({ step: 3, mapActive: true });
+  await expect(page.locator('#btn-map')).toHaveText('Close map');
+
+  // Another point of the map advances the tour and opens that point's F and k.
+  const box = await page.locator('#sim-canvas').boundingBox();
+  await page.mouse.click(box.x + box.width * 0.25, box.y + box.height * 0.25);
+  const opened = await state();
+  expect(opened).toMatchObject({ step: 4, mapActive: false });
+  expect(opened.F).toBeCloseTo(0.061, 3);
+  expect(opened.k).toBeCloseTo(0.0455, 3);
+
+  // Back twice to "Open it": the map is closed, so one click opens it and advances.
+  await back.click();
+  await back.click();
+  expect(await state()).toMatchObject({ step: 2, mapActive: false });
+  await expect(page.locator('#btn-map')).toHaveText('Map of all patterns');
+  await page.click('#btn-map');
+  expect(await state()).toMatchObject({ step: 3, mapActive: true });
+});
+
+test('onEnter fires when a step is entered by Next and again when it is re-entered by Back', async ({ page }) => {
+  await page.evaluate(async () => {
+    const { Tour } = await import('./js/tour.js');
+    const { ui, interaction, solver } = window.__grayscott;
+    window.__onEnterCalls = 0;
+    const steps = [
+      { target: null, title: 'Step 1', body: 'Intro.' },
+      { target: null, title: 'Step 2', body: 'Enter me.', onEnter: () => { window.__onEnterCalls++; } },
+      { target: null, title: 'Step 3', body: 'Done.' },
+    ];
+    window.__testTour = new Tour({ ui, interaction, solver, steps });
+    window.__testTour.start();
+  });
+  expect(await page.evaluate(() => window.__onEnterCalls)).toBe(0);
+
+  await page.locator('.tour-footer .tour-btn-primary').click(); // step 1 → 2
+  expect(await page.evaluate(() => window.__onEnterCalls)).toBe(1);
+
+  await page.locator('.tour-footer .tour-btn-primary').click(); // step 2 → 3
+  await page.locator('.tour-footer .tour-btn-secondary').click(); // Back: step 3 → 2
+  expect(await page.evaluate(() => window.__testTour.stepIndex)).toBe(1);
+  expect(await page.evaluate(() => window.__onEnterCalls)).toBe(2);
+});
+
 test('skip mid-tour resets state and writes the skipped flag', async ({ page }) => {
   await startRealTour(page);
   await performCurrentAction(page);                  // drag → step 2

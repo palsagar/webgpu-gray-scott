@@ -28,6 +28,7 @@ export class Tour {
      *   { target?: string, title: string, body: string,
      *     action?: { type: 'click' | 'change' | 'drag' | 'click-then-canvas',
      *                selector?: string, advanceWhen?: (ctx) => boolean },
+     *     onEnter?: (ctx) => void,
      *     onLeave?: (ctx) => void }
      * ]
      *
@@ -35,9 +36,10 @@ export class Tour {
      * (e.g. click steps use it to ignore buttons that are not the intended
      * control). `action.advanceWhen` is an optional post-gesture gate that
      * decides whether the step should advance after a qualifying gesture (used
-     * by toggle buttons whose state changes after the click). `onLeave` fires
-     * both when navigating between steps and when the tour exits (finish or
-     * skip).
+     * by toggle buttons whose state changes after the click). `onEnter` fires
+     * when a step is entered, by Next or by Back, after the previous step's
+     * `onLeave` and before the step is rendered. `onLeave` fires both when
+     * navigating between steps and when the tour exits (finish or skip).
      */
     constructor({ ui, interaction, solver, steps }) {
         this._ctx = { ui, interaction, solver };
@@ -127,6 +129,8 @@ export class Tour {
         if (prev?.onLeave) prev.onLeave(this._ctx);
         this._overrideTarget = null;
         this._index = i;
+        const step = this._steps[i];
+        if (step.onEnter) step.onEnter(this._ctx);
         this._renderStep();
     }
 
@@ -446,12 +450,16 @@ export const STEPS = [
         title: 'See every pattern at once',
         body: 'The twelve presets are only twelve points on a much larger map. Open it.',
         action: { type: 'click', advanceWhen: ({ ui }) => ui.paramMap.active },
+        // Back from the next step arrives with the map open
+        onEnter: ({ ui }) => { if (ui.paramMap.active) ui.paramMap.exit(); },
     },
     {
         target: '#sim-canvas',
         title: 'Pick a point',
         body: 'Every point of this map runs its own F and k, and the circles mark the presets. Give it a few seconds to form, then click any point to open that pattern full screen.',
         action: { type: 'click', selector: 'canvas', advanceWhen: ({ ui }) => !ui.paramMap.active },
+        // Back from the closing card arrives with the map closed
+        onEnter: ({ ui }) => { if (!ui.paramMap.active) ui.paramMap.enter(); },
     },
     {
         target: '#btn-guide',
