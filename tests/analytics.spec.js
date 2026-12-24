@@ -67,7 +67,7 @@ test('(d) tour start and skip fire tour-started / tour-skipped', async ({ page }
   await stubUmami(page);
   await page.goto('/');
   await page.waitForFunction(() => window.__grayscott?.tour, null, { timeout: 20_000 });
-  // Fresh context => welcome modal visible and wired (no localStorage seed).
+  // Fresh context => welcome card visible and wired (no localStorage seed).
   await page.locator('#start-tour-btn').click();
   await expect.poll(() => eventNames(page)).toContain('tour-started');
   await page.keyboard.press('Escape');

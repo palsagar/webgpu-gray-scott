@@ -32,8 +32,8 @@ main.js          → WebGPU init, RAF loop: solver.step() → renderer.draw()
 └── analytics.js → trackEvent() wrapper around window.umami.track(); no-op if absent
 ```
 
-**Tests:** `npm test` runs 57 Playwright tests headed on port 8321 with `--enable-unsafe-webgpu`:
-- `tests/tour.spec.js` — 20 tests for the tour engine and STEPS script.
+**Tests:** `npm test` runs 58 Playwright tests headed on port 8321 with `--enable-unsafe-webgpu`:
+- `tests/tour.spec.js` — 21 tests for the tour engine and STEPS script.
 - `tests/analytics.spec.js` — 7 tests for the inert-by-default analytics contract.
 - `tests/render.spec.js` — 7 tests for the GPU field renderer, sampling pixels via the `captureNextFrame()` seam.
 - `tests/map.spec.js` — 23 tests for the parameter map: map-mode shader, curve and window arithmetic, mode switching, zoom/pan/click, overlay, analytics, and the guide section.

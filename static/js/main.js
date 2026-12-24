@@ -80,11 +80,20 @@ async function init() {
         dismissWelcome();
         tour.start();
     });
+    // Starting the tour from the Guide dismisses the welcome card too.
+    document.getElementById('btn-replay-tour').addEventListener('click', dismissWelcome);
+    // The first press on the field counts as "Explore on my own". No-op once
+    // the card is hidden (returning visitor) or dismissed (e.g. during the tour).
+    renderer.canvas.addEventListener('pointerdown', () => {
+        if (overlay.style.display === 'none' || overlay.classList.contains('welcome-hidden')) return;
+        Tour.writeFlag('skipped');
+        dismissWelcome();
+    });
 
     // Test handle for browser-driven verification
     window.__grayscott = { device, solver, renderer, interaction, ui, tour, paramMap };
 
-    // Welcome modal → Guide link
+    // Welcome card → Guide link
     document.getElementById('open-guide-from-welcome')?.addEventListener('click', (e) => {
         e.preventDefault();
         Tour.writeFlag('skipped');

@@ -227,6 +227,11 @@ test('the full STEPS walkthrough ends on the pattern opened from the map', async
   for (let guard = 0; guard < 5; guard++) {
     const done = await page.evaluate(() => !window.__testTour.active);
     if (done) break;
+    // On the map step the tour's tooltip replaces the map hint line.
+    if (await page.evaluate(() => window.__testTour.stepIndex) === 3) {
+      await expect(page.locator('#map-hint')).toBeHidden();
+      await expect(page.locator('#btn-map')).toHaveText('Close map');
+    }
     const hasNext = await page.locator('.tour-footer .tour-btn-primary').count();
     if (hasNext) await page.locator('.tour-footer .tour-btn-primary').click();
     else await performCurrentAction(page);
@@ -351,6 +356,24 @@ test('Explore on my own writes the flag and dismisses without starting the tour'
   expect(await page.evaluate(() => window.__grayscott.tour?.active ?? false)).toBe(false);
 });
 
+test('starting the tour from the guide on a first visit dismisses the welcome card', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.removeItem('grayscott.tour.v1'); } catch (e) {}
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => window.__grayscott?.solver, null, { timeout: 20_000 });
+  await expect(page.locator('#welcome-overlay')).toBeVisible();
+
+  await page.click('#btn-guide');
+  await page.click('#btn-replay-tour');
+  await page.waitForFunction(() => window.__grayscott.tour?.active === true);
+  await expect(page.locator('#welcome-overlay')).toBeHidden();
+
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => window.__grayscott.tour.active === false);
+  await expect(page.locator('#welcome-overlay')).toBeHidden();
+});
+
 test('Replay the Tour from the guide restarts from step 1 on a clean state', async ({ page }) => {
   await page.addInitScript(() => {
     try { localStorage.setItem('grayscott.tour.v1', 'done'); } catch (e) {}
@@ -457,7 +480,7 @@ test('skipping restores the default resolution tier after a hole click changes i
   expect(state.res).toBe('512');
 });
 
-test('the welcome card leaves the field visible and paintable', async ({ page }) => {
+test('the welcome card leaves the field uncovered and the first press on the field dismisses it', async ({ page }) => {
   await page.addInitScript(() => {
     try { localStorage.removeItem('grayscott.tour.v1'); } catch (e) {}
   });
@@ -474,4 +497,14 @@ test('the welcome card leaves the field visible and paintable', async ({ page })
   const card = await page.locator('#welcome-modal').boundingBox();
   const field = await page.locator('#sim-canvas').boundingBox();
   expect(card.width * card.height).toBeLessThan(0.2 * field.width * field.height);
+
+  // Painting on the field counts as "Explore on my own".
+  const cx = field.x + field.width / 2, cy = field.y + field.height / 2;
+  await page.mouse.move(cx, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx + 60, cy + 30, { steps: 4 });
+  await page.mouse.up();
+  await expect(page.locator('#welcome-overlay')).toBeHidden();
+  expect(await page.evaluate(() => localStorage.getItem('grayscott.tour.v1'))).toBe('skipped');
+  expect(await page.evaluate(() => window.__grayscott.tour.active)).toBe(false);
 });

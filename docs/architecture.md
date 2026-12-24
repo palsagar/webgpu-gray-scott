@@ -46,7 +46,7 @@ graph TD
 
 **`map-math.js`** — the two bifurcation curve formulas and the map window arithmetic. It uses no DOM and no GPU.
 
-**`tour.js`** — 5-step onboarding engine: spotlight hole, Next/Back/Skip, Escape to exit, do-it gestures (click/change/drag). The steps are: paint, pick a preset, open the map, open a point of the map, closing card. Start resets state to Default preset / 512 / playing, and so does skipping. Finishing does not reset, so the visitor keeps the pattern opened from the map. The welcome is a small card in the lower left corner; it does not cover or dim the simulation. Uses `localStorage` key `grayscott.tour.v1` (values `done`/`skipped`) to gate the welcome card.
+**`tour.js`** — 5-step onboarding engine: spotlight hole, Next/Back/Skip, Escape to exit, do-it gestures (click/change/drag). The steps are: paint, pick a preset, open the map, open a point of the map, closing card. Start resets state to Default preset / 512 / playing, and so does skipping. Finishing does not reset, so the visitor keeps the pattern opened from the map. The welcome is a small card in the lower left corner; it does not cover or dim the simulation. The first press on the field dismisses the card and counts as "Explore on my own", and starting the tour from the Guide dismisses the card too. Uses `localStorage` key `grayscott.tour.v1` (values `done`/`skipped`) to gate the welcome card.
 
 **`analytics.js`** — thin `trackEvent()` wrapper around `window.umami.track()`. No-op when `window.umami` is absent.
 
@@ -226,7 +226,7 @@ Synthetic clicks used by the tour's `_resetToCleanState()` are not tracked becau
 
 `npm test` runs Playwright headed on port 8321 with `--enable-unsafe-webgpu`. The suite is 55/55:
 
-- `tests/tour.spec.js` — 20 tests covering the 5-step `STEPS` script, do-it gestures, welcome gating, the welcome card leaving the field usable, keyboard gating, reduced motion, and reset behavior.
+- `tests/tour.spec.js` — 21 tests covering the 5-step `STEPS` script, do-it gestures, welcome gating, the welcome card leaving the field usable, the first press on the field and a tour started from the Guide dismissing the card, keyboard gating, reduced motion, and reset behavior.
 - `tests/analytics.spec.js` — 7 tests covering the inert-by-default contract and `trackEvent()` forwarding.
 - `tests/render.spec.js` — 7 tests covering LUT mapping, paint orientation, resolution switching, backing-store decoupling, and window resize, all sampling pixels via the `captureNextFrame()` seam.
 - `tests/map.spec.js` — 23 tests covering the map-mode shader (position-dependent F and k, clamped edges), the curve and window arithmetic, entering and leaving the map, click-to-open, disabled controls, zoom, pan, browser resize, the overlay canvas, analytics events, the button label and hint line, and the guide section.

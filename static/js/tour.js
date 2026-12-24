@@ -2,7 +2,8 @@ import { trackEvent } from './analytics.js';
 
 /**
  * Onboarding tour — spotlight walkthrough of Gray-Scott's features.
- * Engine ported verbatim from FlowLab (webgpu-fluid-solver/static/js/tour.js).
+ * Engine ported from FlowLab (webgpu-fluid-solver/static/js/tour.js). _end()
+ * differs: it resets the app only when the tour is skipped.
  *
  * The engine is step-agnostic: steps are injected, so tests can drive tiny
  * custom step arrays. The real script (STEPS below) is what main.js wires up.
@@ -83,7 +84,7 @@ export class Tour {
         this._goTo(0);
     }
 
-    /** Skip the tour — same teardown as finishing, different flag value. */
+    /** Skip the tour — unlike finishing, this also resets the app to the Default state. */
     skip() { this._end('skipped'); }
 
     /** Advance a read step. Last read step finishes the tour. */
