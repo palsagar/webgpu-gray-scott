@@ -46,7 +46,7 @@ graph TD
 
 **`map-math.js`** — the two bifurcation curve formulas and the map window arithmetic. It uses no DOM and no GPU.
 
-**`tour.js`** — 11-step onboarding engine: welcome modal, spotlight hole, Next/Back/Skip, Escape to exit, do-it gestures (click/change/drag). Start unconditionally resets state to Default preset / 512 / playing. Uses `localStorage` key `grayscott.tour.v1` (values `done`/`skipped`) to gate the welcome modal.
+**`tour.js`** — 5-step onboarding engine: spotlight hole, Next/Back/Skip, Escape to exit, do-it gestures (click/change/drag). The steps are: paint, pick a preset, open the map, open a point of the map, closing card. Start resets state to Default preset / 512 / playing, and so does skipping. Finishing does not reset, so the visitor keeps the pattern opened from the map. The two map steps open or close the map when they are entered, so Back always shows the state that the step describes. The welcome is a small card in the lower left corner; it does not cover or dim the simulation. The first press on the field dismisses the card and counts as "Explore on my own", and starting the tour from the Guide dismisses the card too. Uses `localStorage` key `grayscott.tour.v1` (values `done`/`skipped`) to gate the welcome card.
 
 **`analytics.js`** — thin `trackEvent()` wrapper around `window.umami.track()`. No-op when `window.umami` is absent.
 
@@ -224,16 +224,16 @@ Synthetic clicks used by the tour's `_resetToCleanState()` are not tracked becau
 
 ## 11. Tests
 
-`npm test` runs Playwright headed on port 8321 with `--enable-unsafe-webgpu`. The suite is 55/55:
+`npm test` runs Playwright headed on port 8321 with `--enable-unsafe-webgpu`. The suite is 60/60:
 
-- `tests/tour.spec.js` — 19 tests covering the 11-step `STEPS` script, do-it gestures, welcome gating, keyboard gating, reduced motion, and reset behavior.
+- `tests/tour.spec.js` — 23 tests covering the 5-step `STEPS` script, do-it gestures, welcome gating, the welcome card leaving the field usable, the first press on the field and a tour started from the Guide dismissing the card, keyboard gating, reduced motion, and reset behavior.
 - `tests/analytics.spec.js` — 7 tests covering the inert-by-default contract and `trackEvent()` forwarding.
 - `tests/render.spec.js` — 7 tests covering LUT mapping, paint orientation, resolution switching, backing-store decoupling, and window resize, all sampling pixels via the `captureNextFrame()` seam.
-- `tests/map.spec.js` — 22 tests covering the map-mode shader (position-dependent F and k, clamped edges), the curve and window arithmetic, entering and leaving the map, click-to-open, disabled controls, zoom, pan, browser resize, the overlay canvas, analytics events, and the guide section.
+- `tests/map.spec.js` — 23 tests covering the map-mode shader (position-dependent F and k, clamped edges), the curve and window arithmetic, entering and leaving the map, click-to-open, disabled controls, zoom, pan, browser resize, the overlay canvas, analytics events, the button label and hint line, and the guide section.
 
 ## 12. Parameter Map
 
-The parameter map runs one simulation in which F and k depend on the position, so that many pattern regimes are visible at the same time. The **Map** button turns it on and off.
+The parameter map runs one simulation in which F and k depend on the position, so that many pattern regimes are visible at the same time. The **Map of all patterns** button turns it on; the same button then reads **Close map** and turns it off. While the map is open, a hint line at the top of the canvas says what a click, a scroll and a drag do.
 
 ### Mode switch
 
@@ -245,9 +245,9 @@ Leaving the map sets `mode` back to 0, restores the previous grid size and cance
 
 | Action | Result in the normal view |
 |---|---|
-| **Map** button | The previous preset is loaded again. If the view had been opened from a map point, its F and k are kept and the field is re-seeded. |
+| **Close map** button | The previous preset is loaded again. If the view had been opened from a map point, its F and k are kept and the field is re-seeded. |
 | Preset button | That preset is loaded. |
-| **Replay the Tour** | The map is left as with the **Map** button, and then the tour starts. |
+| **Replay the Tour** | The map is left as with the **Close map** button, and then the tour starts. |
 | Click on a map point | The F and k at that point are applied with the scattered circles seed, and no preset is marked as active. |
 
 A click is a press and release with less than 4 CSS pixels of pointer travel. More travel makes it a drag.
@@ -286,4 +286,4 @@ It is redrawn when the window changes, when the pointer moves or leaves the canv
 
 ### Analytics
 
-Opening the map with the **Map** button sends `map-opened`. Opening a point sends `map-point-opened` with F and k rounded to 4 decimals. Both are sent only for trusted events.
+Opening the map with the **Map of all patterns** button sends `map-opened`. Opening a point sends `map-point-opened` with F and k rounded to 4 decimals. Both are sent only for trusted events.

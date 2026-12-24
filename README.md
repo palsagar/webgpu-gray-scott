@@ -19,12 +19,12 @@ Open http://localhost:8002 in Chrome 113+ (WebGPU required).
 ## Using Gray-Scott
 
 - **12 presets** — spots, solitons, worms, mazes, holes, chaos, waves, U-Skate, and more from Pearson's (F, k) phase diagram.
-- **Parameter map** — press **Map** to run the (F, k) plane on one screen, with k increasing to the right and F upward; scroll to zoom, drag to pan, click a point to open it.
+- **Parameter map** — press **Map of all patterns** to run the (F, k) plane on one screen, with k increasing to the right and F upward; scroll to zoom, drag to pan, click a point to open it.
 - **Brush painting** — click and drag on the field to seed activator V; brush radius 1–20 cells.
 - **Live parameters** — F (0.004–0.08) and k (0.03–0.07) sliders, with J/K and H/L keyboard nudges.
 - **Speed** — 1–64 substeps per frame (default 16).
 - **Resolution** — 256 / 512 / 1024 cells (default 512).
-- **First visit** opens an 11-step onboarding tour; replay it anytime via **Replay the Tour** in the guide.
+- **First visit** shows a small welcome card beside the running simulation. It offers a 5-step tour that ends on the parameter map; replay it anytime via **Replay the Tour** in the guide.
 - The **`?`** button opens the in-app guide — the full user manual.
 
 ![Solitons — stable spot patterns](static/screenshots/solitons.png) ![Chaos & Holes — turbulent dynamics](static/screenshots/chaos-holes.png)
@@ -51,7 +51,7 @@ Open http://localhost:8002 in Chrome 113+ (WebGPU required).
 Verified against code:
 
 - **12 presets** in `static/js/presets.js`
-- **11-step tour** in `static/js/tour.js`
+- **5-step tour** in `static/js/tour.js`
 - **1–64 substeps/frame**, default **16**
 - **256 / 512 / 1024** grid resolution, default **512**
 - **Du = 0.2097**, **Dv = 0.105**, **dt = 1.0**
@@ -60,6 +60,6 @@ Verified against code:
 
 ## Develop
 
-- `npm test` — 55/55 Playwright; headed, port 8321, `--enable-unsafe-webgpu`
+- `npm test` — 60/60 Playwright; headed, port 8321, `--enable-unsafe-webgpu`
 - No build step — vanilla ES modules
 - `Dockerfile` + [DEPLOYMENT.md](DEPLOYMENT.md) for shipping

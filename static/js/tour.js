@@ -2,7 +2,8 @@ import { trackEvent } from './analytics.js';
 
 /**
  * Onboarding tour — spotlight walkthrough of Gray-Scott's features.
- * Engine ported verbatim from FlowLab (webgpu-fluid-solver/static/js/tour.js).
+ * Engine ported from FlowLab (webgpu-fluid-solver/static/js/tour.js). _end()
+ * differs: it resets the app only when the tour is skipped.
  *
  * The engine is step-agnostic: steps are injected, so tests can drive tiny
  * custom step arrays. The real script (STEPS below) is what main.js wires up.
@@ -27,6 +28,7 @@ export class Tour {
      *   { target?: string, title: string, body: string,
      *     action?: { type: 'click' | 'change' | 'drag' | 'click-then-canvas',
      *                selector?: string, advanceWhen?: (ctx) => boolean },
+     *     onEnter?: (ctx) => void,
      *     onLeave?: (ctx) => void }
      * ]
      *
@@ -34,9 +36,10 @@ export class Tour {
      * (e.g. click steps use it to ignore buttons that are not the intended
      * control). `action.advanceWhen` is an optional post-gesture gate that
      * decides whether the step should advance after a qualifying gesture (used
-     * by toggle buttons whose state changes after the click). `onLeave` fires
-     * both when navigating between steps and when the tour exits (finish or
-     * skip).
+     * by toggle buttons whose state changes after the click). `onEnter` fires
+     * when a step is entered, by Next or by Back, after the previous step's
+     * `onLeave` and before the step is rendered. `onLeave` fires both when
+     * navigating between steps and when the tour exits (finish or skip).
      */
     constructor({ ui, interaction, solver, steps }) {
         this._ctx = { ui, interaction, solver };
@@ -83,7 +86,7 @@ export class Tour {
         this._goTo(0);
     }
 
-    /** Skip the tour — same teardown as finishing, different flag value. */
+    /** Skip the tour — unlike finishing, this also resets the app to the Default state. */
     skip() { this._end('skipped'); }
 
     /** Advance a read step. Last read step finishes the tour. */
@@ -107,7 +110,8 @@ export class Tour {
         this._teardownCurrentAction();
         const step = this._steps[this._index];
         if (step?.onLeave) step.onLeave(this._ctx);
-        this._resetToCleanState();
+        // Finishing keeps the pattern the visitor opened from the map
+        if (result === 'skipped') this._resetToCleanState();
         clearTimeout(this._relayoutTimer);
         this._detachTargetRelayoutListener();
         Tour.writeFlag(result);
@@ -125,6 +129,8 @@ export class Tour {
         if (prev?.onLeave) prev.onLeave(this._ctx);
         this._overrideTarget = null;
         this._index = i;
+        const step = this._steps[i];
+        if (step.onEnter) step.onEnter(this._ctx);
         this._renderStep();
     }
 
@@ -308,7 +314,7 @@ export class Tour {
 
     /**
      * Drive the app's own UI back to the clean Default state. Runs on start
-     * (so Replay begins clean) and on finish AND skip (so the tour can never
+     * (so Replay begins clean) and on skip (so an abandoned tour does not
      * leak its mess into the user's session). Only .click() on existing
      * controls — no solver internals. Resolution first: switching tier
      * re-applies the current preset, so the preset click must come after.
@@ -422,71 +428,42 @@ export class Tour {
 }
 
 /**
- * The 11-step onboarding script, in Guide order. Copy stays at one or two
- * sentences per step: the tour orients, the Guide (?) documents.
+ * The 5-step onboarding script: paint, pick a preset, open the map, open a
+ * point of the map. Every step but the last is a do-it step, and the tour ends
+ * on the pattern the visitor opened. The Guide (?) documents the other controls.
  */
 export const STEPS = [
     {
-        target: null,
-        title: 'Welcome to Gray-Scott',
-        body: 'A live reaction-diffusion simulation running entirely on your GPU. Two virtual chemicals spread and react, self-organizing into Turing patterns. A quick tour — about a minute.',
-    },
-    {
         target: '#sim-canvas',
-        title: 'Paint the activator',
-        body: 'Click and drag on the field to paint chemical V. Patterns grow outward from your brush strokes — try a few squiggles now.',
+        title: 'Paint',
+        body: 'Drag anywhere on the field. Your stroke adds chemical V, and the pattern grows out of it.',
         action: { type: 'drag' },
     },
     {
         target: '#preset-bar',
-        title: 'Pattern presets',
-        body: 'Twelve classic regimes from Pearson\u2019s phase diagram — spots, worms, mazes, chaos. Switch to Mazes now and watch the labyrinth coarsen.',
+        title: 'Change the pattern',
+        body: 'Two numbers, F and k, decide which pattern grows. Each preset is one pair of them. Pick Mazes, Solitons or any other.',
         action: { type: 'click', selector: '[data-preset]' },
     },
     {
-        target: '#slider-f',
-        title: 'Feed and kill rates',
-        body: 'F feeds substrate U, k removes activator V — together they pick the regime. Drag the F slider and watch the pattern morph live.',
-        action: { type: 'change' },
+        target: '#btn-map',
+        title: 'See every pattern at once',
+        body: 'The twelve presets are only twelve points on a much larger map. Open it.',
+        action: { type: 'click', advanceWhen: ({ ui }) => ui.paramMap.active },
+        // Back from the next step arrives with the map open
+        onEnter: ({ ui }) => { if (ui.paramMap.active) ui.paramMap.exit(); },
     },
     {
-        target: '#colorbar',
-        title: 'Reading the colors',
-        body: 'The colorbar maps activator concentration V: black is empty, white is saturated. The tight green\u2013yellow edge is what makes pattern boundaries pop.',
-    },
-    {
-        target: '#btn-play',
-        title: 'Pause and step',
-        body: 'Pause the simulation. While paused, Step advances exactly one frame — handy for watching a soliton divide. The tour resumes play for you.',
-        action: { type: 'click' },
-        onLeave: ({ solver }) => {
-            if (solver.paused) document.getElementById('btn-play')?.click();
-        },
-    },
-    {
-        target: '#btn-reset',
-        title: 'Reset and clear',
-        body: 'Reset reloads the current preset\u2019s seed pattern; Clear wipes to a blank field for free-form painting. Press Reset now to reseed.',
-        action: { type: 'click' },
-    },
-    {
-        target: '#slider-substeps',
-        title: 'Speed and brush',
-        body: 'Speed sets simulation substeps per frame — crank it to evolve faster. The Brush slider next to it changes your painting radius.',
-    },
-    {
-        target: '.resolution-picker',
-        title: 'Grid resolution',
-        body: '256, 512, or 1024 cells. Higher resolution shows finer detail but needs more GPU — the field is reseeded when you switch.',
+        target: '#sim-canvas',
+        title: 'Pick a point',
+        body: 'Every point of this map runs its own F and k, and the circles mark the presets. Give it a few seconds to form, then click any point to open that pattern full screen.',
+        action: { type: 'click', selector: 'canvas', advanceWhen: ({ ui }) => !ui.paramMap.active },
+        // Back from the closing card arrives with the map closed
+        onEnter: ({ ui }) => { if (!ui.paramMap.active) ui.paramMap.enter(); },
     },
     {
         target: '#btn-guide',
-        title: 'The Guide',
-        body: 'Everything in this tour — plus the equations, the numerical scheme, and every parameter — is documented in the Guide, one click away.',
-    },
-    {
-        target: null,
-        title: 'You\u2019re all set',
-        body: 'Shortcuts: P pauses, M steps, R resets, C clears, J/K nudge F, H/L nudge k. Finishing the tour resets its changes — you start from a clean Default seed. Enjoy!',
+        title: 'This pattern is yours',
+        body: 'Paint on it, fine-tune it with the F and k sliders, or go back to the map for another. The Guide explains every control and the science behind the patterns.',
     },
 ];

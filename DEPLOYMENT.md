@@ -47,7 +47,7 @@ curl -s https://patterns.gpuphysics.dev/ | grep -o '<script[^>]*script.js[^>]*>'
 
 Then load the site and confirm a hit appears in Umami's Realtime view. To see a
 custom event, clear the `grayscott.tour.v1` localStorage key, reload, and click
-**Take the Tour** — a `tour-started` event should arrive.
+**Take the quick tour** — a `tour-started` event should arrive.
 
 ### Events
 

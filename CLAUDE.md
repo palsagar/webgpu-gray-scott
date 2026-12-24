@@ -28,15 +28,15 @@ main.js          → WebGPU init, RAF loop: solver.step() → renderer.draw()
 ├── presets.js   → 12 (F,k) presets + 3 seed pattern generators, loadPreset() and clearField()
 ├── map.js       → parameter map mode: k along x, F along y, seeding, zoom/pan, click-to-open, 2D overlay canvas
 ├── map-math.js  → bifurcation curve formulas and map window arithmetic (no DOM, no GPU)
-├── tour.js      → 11-step welcome + spotlight tour, localStorage gating, do-it gestures
+├── tour.js      → 5-step spotlight tour that ends on the parameter map, corner welcome card, localStorage gating, do-it gestures
 └── analytics.js → trackEvent() wrapper around window.umami.track(); no-op if absent
 ```
 
-**Tests:** `npm test` runs 55 Playwright tests headed on port 8321 with `--enable-unsafe-webgpu`:
-- `tests/tour.spec.js` — 19 tests for the tour engine and STEPS script.
+**Tests:** `npm test` runs 60 Playwright tests headed on port 8321 with `--enable-unsafe-webgpu`:
+- `tests/tour.spec.js` — 23 tests for the tour engine and STEPS script.
 - `tests/analytics.spec.js` — 7 tests for the inert-by-default analytics contract.
 - `tests/render.spec.js` — 7 tests for the GPU field renderer, sampling pixels via the `captureNextFrame()` seam.
-- `tests/map.spec.js` — 22 tests for the parameter map: map-mode shader, curve and window arithmetic, mode switching, zoom/pan/click, overlay, analytics, and the guide section.
+- `tests/map.spec.js` — 23 tests for the parameter map: map-mode shader, curve and window arithmetic, mode switching, zoom/pan/click, overlay, analytics, and the guide section.
 
 **Server:** `server.py` adds `NoCacheMiddleware` and `UmamiInjectionMiddleware` to FastAPI. Umami is only injected when `UMAMI_DOMAIN` and `UMAMI_ID` pass validation; otherwise the tag is omitted and local dev/tests are never tracked.
 
