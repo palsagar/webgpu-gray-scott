@@ -352,6 +352,19 @@ test('overlay draws without errors where the curves do not exist (k > 1/16)', as
     await expect(page.locator('#map-overlay')).toBeVisible();
 });
 
+test('the Map button and the hint say what to do', async ({ page }) => {
+    await boot(page);
+    await expect(page.locator('#btn-map')).toHaveText('Map of all patterns');
+    await expect(page.locator('#map-hint')).toBeHidden();
+    await page.click('#btn-map');
+    await expect(page.locator('#btn-map')).toHaveText('Close map');
+    await expect(page.locator('#map-hint')).toBeVisible();
+    await expect(page.locator('#map-hint')).toContainText('Click one to open it');
+    await page.click('#btn-map');
+    await expect(page.locator('#btn-map')).toHaveText('Map of all patterns');
+    await expect(page.locator('#map-hint')).toBeHidden();
+});
+
 test('guide explains the parameter map', async ({ page }) => {
     await boot(page);
     await page.click('#btn-guide');

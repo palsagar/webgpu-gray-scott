@@ -4,7 +4,7 @@ import { test, expect } from '@playwright/test';
  * Onboarding tour.
  *
  * The Tour engine is step-agnostic — steps are injected — so most tests drive
- * tiny custom step arrays via `startTour`. The real 11-step STEPS script gets
+ * tiny custom step arrays via `startTour`. The real 5-step STEPS script gets
  * its own walkthrough test.
  */
 
@@ -181,7 +181,7 @@ test('a missing target falls back to centered placement and stays advanceable', 
 });
 
 
-/** Start a tour with the real 11-step STEPS script. */
+/** Start a tour with the real 5-step STEPS script. */
 async function startRealTour(page) {
   await page.evaluate(async () => {
     const { Tour, STEPS } = await import('./js/tour.js');
@@ -199,23 +199,20 @@ async function performCurrentAction(page) {
   const box = await page.locator('#sim-canvas').boundingBox();
   const cx = box.x + box.width / 2, cy = box.y + box.height / 2;
   switch (idx) {
-    case 1: // paint the activator (drag)
+    case 0: // paint (drag)
       await page.mouse.move(cx, cy);
       await page.mouse.down();
       await page.mouse.move(cx + 60, cy + 30, { steps: 4 });
       await page.mouse.up();
       break;
-    case 2: // switch preset to Mazes
+    case 1: // switch preset to Mazes
       await page.click('[data-preset="mazes"]');
       break;
-    case 3: // drag the F slider
-      await page.locator('#slider-f').fill('0.05');
+    case 2: // open the map
+      await page.click('#btn-map');
       break;
-    case 5: // pause
-      await page.click('#btn-play');
-      break;
-    case 6: // reset
-      await page.click('#btn-reset');
+    case 3: // open the point at the centre of the map
+      await page.mouse.click(cx, cy);
       break;
     default:
       throw new Error(`step ${idx} is not a do-it step`);
@@ -223,11 +220,11 @@ async function performCurrentAction(page) {
   await page.waitForFunction((i) => window.__testTour.stepIndex === i + 1, idx);
 }
 
-test('the full STEPS walkthrough completes and resets to a clean Default state', async ({ page }) => {
+test('the full STEPS walkthrough ends on the pattern opened from the map', async ({ page }) => {
   await startRealTour(page);
-  await expect(page.locator('.tour-counter')).toHaveText('1 / 11');
+  await expect(page.locator('.tour-counter')).toHaveText('1 / 5');
 
-  for (let guard = 0; guard < 11; guard++) {
+  for (let guard = 0; guard < 5; guard++) {
     const done = await page.evaluate(() => !window.__testTour.active);
     if (done) break;
     const hasNext = await page.locator('.tour-footer .tour-btn-primary').count();
@@ -241,20 +238,25 @@ test('the full STEPS walkthrough completes and resets to a clean Default state',
   await expect(page.locator('.tour-tooltip')).toHaveCount(0);
   expect(await page.evaluate(() => localStorage.getItem('grayscott.tour.v1'))).toBe('done');
 
-  // Exit reset: clean Default state, driven through the app's own controls.
+  // Finishing keeps what the visitor opened: the map is closed, no preset is
+  // active, and F and k are those of the clicked point (the map's centre).
   const state = await page.evaluate(() => ({
-    preset: document.querySelector('.preset-btn.active')?.dataset.preset,
+    mapActive: window.__grayscott.paramMap.active,
+    activePresets: document.querySelectorAll('[data-preset].active').length,
     res: document.querySelector('[data-res].active')?.dataset.res,
     paused: window.__grayscott.solver.paused,
+    F: window.__grayscott.solver.params.F,
+    k: window.__grayscott.solver.params.k,
   }));
-  expect(state).toEqual({ preset: 'default', res: '512', paused: false });
+  expect(state).toMatchObject({ mapActive: false, activePresets: 0, res: '512', paused: false });
+  expect(state.F).toBeCloseTo(0.042, 3);
+  expect(state.k).toBeCloseTo(0.053, 3);
 });
 
 test('skip mid-tour resets state and writes the skipped flag', async ({ page }) => {
   await startRealTour(page);
-  await page.locator('.tour-footer .tour-btn-primary').click(); // step 1 → 2
-  await performCurrentAction(page);                  // drag → step 3
-  await page.click('[data-preset="mazes"]');         // → step 4 (preset now mazes)
+  await performCurrentAction(page);                  // drag → step 2
+  await performCurrentAction(page);                  // → step 3 (preset now mazes)
   await page.keyboard.press('Escape');
 
   expect(await page.evaluate(() => window.__testTour.active)).toBe(false);
@@ -336,7 +338,7 @@ test('a seeded flag suppresses the welcome entirely', async ({ page }) => {
   expect(await page.evaluate(() => window.__grayscott.tour?.active ?? false)).toBe(false);
 });
 
-test('Skip to Simulation writes the flag and dismisses without starting the tour', async ({ page }) => {
+test('Explore on my own writes the flag and dismisses without starting the tour', async ({ page }) => {
   await page.addInitScript(() => {
     try { localStorage.removeItem('grayscott.tour.v1'); } catch (e) {}
   });
@@ -434,27 +436,17 @@ test('fatal boot path hides the welcome overlay', async ({ page }) => {
   await expect(page.locator('#welcome-overlay')).toHaveCSS('display', 'none');
 });
 
-test('tour reset restores the default resolution tier after a hole click changes it', async ({ page }) => {
-  await startRealTour(page);
-
-  // Walk to step 9 (0-based index 8), the .resolution-picker read step.
-  for (let i = 0; i < 8; i++) {
-    const hasNext = await page.locator('.tour-footer .tour-btn-primary').count();
-    if (hasNext) await page.locator('.tour-footer .tour-btn-primary').click();
-    else await performCurrentAction(page);
-    await page.waitForTimeout(100);
-  }
-  await expect(page.locator('.tour-counter')).toHaveText('9 / 11');
+test('skipping restores the default resolution tier after a hole click changes it', async ({ page }) => {
+  await startTour(page, [
+    { target: '.resolution-picker', title: 'Grid', body: 'A read step whose hole exposes the picker.' },
+    { target: null, title: 'Step 2', body: 'Done.' },
+  ]);
 
   // Click a lower resolution through the spotlight hole while the overlay is up.
   await page.click('[data-res="256"]');
   await expect(page.locator('[data-res="256"]')).toHaveClass(/active/);
 
-  // Finish the tour; reset must restore the default resolution and preset.
-  // Two more read steps follow (Guide, then the closing card), then Done.
-  await page.locator('.tour-footer .tour-btn-primary').click(); // step 9 → 10
-  await page.locator('.tour-footer .tour-btn-primary').click(); // step 10 → 11
-  await page.locator('.tour-footer .tour-btn-primary').click(); // Done
+  await page.keyboard.press('Escape');
 
   await expect(page.locator('.tour-tooltip')).toHaveCount(0);
   const state = await page.evaluate(() => ({
@@ -463,4 +455,23 @@ test('tour reset restores the default resolution tier after a hole click changes
   }));
   expect(state.preset).toBe('default');
   expect(state.res).toBe('512');
+});
+
+test('the welcome card leaves the field visible and paintable', async ({ page }) => {
+  await page.addInitScript(() => {
+    try { localStorage.removeItem('grayscott.tour.v1'); } catch (e) {}
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => window.__grayscott?.solver, null, { timeout: 20_000 });
+  await expect(page.locator('#welcome-modal')).toBeVisible();
+
+  // The card covers a corner only: the centre of the field still receives the pointer.
+  const hit = await page.evaluate(() => {
+    const r = document.getElementById('sim-canvas').getBoundingClientRect();
+    return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.id;
+  });
+  expect(hit).toBe('sim-canvas');
+  const card = await page.locator('#welcome-modal').boundingBox();
+  const field = await page.locator('#sim-canvas').boundingBox();
+  expect(card.width * card.height).toBeLessThan(0.2 * field.width * field.height);
 });

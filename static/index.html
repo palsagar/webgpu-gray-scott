@@ -23,7 +23,7 @@
 
 <div id="app">
 
-  <!-- Welcome modal -->
+  <!-- Welcome card: sits in a corner so the pattern stays in full view -->
   <div id="welcome-overlay">
     <div id="welcome-modal">
       <div class="welcome-title-row">
@@ -32,30 +32,15 @@
       </div>
 
       <p class="welcome-desc">
-        Watch <strong>Turing patterns</strong> emerge in real time.
-        This simulator solves the <em>Gray-Scott reaction-diffusion equations</em>
-        entirely on your GPU using <strong>WebGPU compute shaders</strong>.
-        Explore spots, mazes, worms, and chaos by selecting presets
-        or tuning parameters live.
+        Two virtual chemicals are reacting on your GPU right now, and the
+        pattern grows by itself. <strong>Drag on it to paint.</strong>
       </p>
 
-      <div id="gpu-status-card">
-        <div class="gpu-status-badge">
-          <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
-            <path d="M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z"/>
-          </svg>
-          WebGPU is available
-        </div>
-        <p class="gpu-status-text">
-          Adapter: <strong id="gpu-adapter-name">detecting&hellip;</strong>
-        </p>
-      </div>
-
       <div class="welcome-actions">
-        <button id="start-tour-btn" class="tour-btn tour-btn-primary welcome-cta">Take the Tour</button>
-        <button id="start-sim-btn" class="tour-btn tour-btn-secondary welcome-cta">Skip to Simulation</button>
+        <button id="start-tour-btn" class="tour-btn tour-btn-primary welcome-cta">Take the quick tour</button>
+        <button id="start-sim-btn" class="tour-btn tour-btn-secondary welcome-cta">Explore on my own</button>
       </div>
-      <p class="welcome-guide-link">New here? <a id="open-guide-from-welcome" href="#">Read the Guide</a></p>
+      <p class="welcome-guide-link">Running on <strong id="gpu-adapter-name">your GPU</strong> &middot; <a id="open-guide-from-welcome" href="#">Read the Guide</a></p>
     </div>
   </div>
 
@@ -186,7 +171,7 @@
         </div>
         <div class="guide-section-body">
           <div class="guide-section-content">
-            <p>Press <strong>Map</strong> to run every regime at once. The kill rate <strong>k</strong> increases to the right and the feed rate <strong>F</strong> increases upward, so each point of the canvas runs Gray-Scott with its own parameters. Scroll to zoom, drag to pan, and click any point to open that regime full screen.</p>
+            <p>Press <strong>Map of all patterns</strong> to run every regime at once. The kill rate <strong>k</strong> increases to the right and the feed rate <strong>F</strong> increases upward, so each point of the canvas runs Gray-Scott with its own parameters. Scroll to zoom, drag to pan, and click any point to open that regime full screen.</p>
             <div class="guide-learn-more">
               <div class="guide-learn-more-toggle">&#9656; Learn more about the curves</div>
               <div class="guide-learn-more-body">
@@ -310,7 +295,7 @@
   </div>
 
   <div id="preset-bar">
-    <button class="preset-btn" id="btn-map">Map</button>
+    <button class="preset-btn" id="btn-map" title="Every pattern on one screen: k increases to the right, F increases upward">Map of all patterns</button>
     <span class="preset-label">Preset:</span>
     <button class="preset-btn active" data-preset="default">Default</button>
     <button class="preset-btn" data-preset="solitons">Solitons</button>
@@ -334,6 +319,7 @@
       <span class="colorbar-unit">V</span>
     </div>
     <div id="perf-hud">-- ms/frame</div>
+    <div id="map-hint">Each point is a different pattern. Click one to open it. Scroll to zoom, drag to pan.</div>
   </div>
 
   <div class="toolbar">

@@ -53,7 +53,7 @@ async function stubUmami(page) {
   });
 }
 
-/** Dismiss the first-visit welcome modal without starting the tour. */
+/** Dismiss the first-visit welcome card without starting the tour. */
 async function dismissWelcome(page) {
   const skip = page.locator('#start-sim-btn');
   if (await skip.isVisible().catch(() => false)) await skip.click();

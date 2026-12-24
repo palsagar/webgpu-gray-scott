@@ -160,7 +160,9 @@ export class ParamMap {
         this.interaction.enabled = !active;
         this._container.classList.toggle('map-active', active);
         document.querySelectorAll('#slider-f, #slider-k, [data-res]').forEach(el => { el.disabled = active; });
-        document.getElementById('btn-map').classList.toggle('active', active);
+        const btn = document.getElementById('btn-map');
+        btn.classList.toggle('active', active);
+        btn.textContent = active ? 'Close map' : 'Map of all patterns';
     }
 
     _bindButtons() {
@@ -277,14 +279,14 @@ export class ParamMap {
             return { x: tx * w, y: (1 - ty) * h };
         };
 
-        // Boxes that labels keep clear of, starting with the HUD and the colorbar
+        // Boxes that labels keep clear of, starting with the HUD, the colorbar and the hint
         const origin = this._container.getBoundingClientRect();
         const boxOf = (id) => {
             const r = document.getElementById(id).getBoundingClientRect();
             return { x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height };
         };
         const colorbar = boxOf('colorbar');
-        const taken = [boxOf('perf-hud'), colorbar];
+        const taken = [boxOf('perf-hud'), colorbar, boxOf('map-hint')];
         const isFree = (b) => b.x >= 0 && b.y >= 0 && b.x + b.w <= w && b.y + b.h <= h
             && !taken.some(t => b.x < t.x + t.w && t.x < b.x + b.w && b.y < t.y + t.h && t.y < b.y + b.h);
         const labelWidth = (text) => ctx.measureText(text).width + 8;
